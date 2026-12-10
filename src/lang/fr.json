@@ -273,6 +273,7 @@
         "include_drawings_desc": "Inclure les annotations manuscrites et dessins",
         "media_note": "Remarque : Il est recommandé d'utiliser du texte plutôt que des fichiers médias.",
         "export_json_desc": "Fichier JSON pour sauvegarde et partage",
+        "export_chordpro_desc": "Fichier texte ChordPro avec accords et paroles",
         "export_freeshow_desc": "Présentation FreeShow avec diapositives et accords",
         "print_desc": "Imprimer ou enregistrer au format PDF",
         "paste_no_link": "Aucun lien partagé trouvé dans le presse-papiers",

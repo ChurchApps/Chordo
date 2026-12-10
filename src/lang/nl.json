@@ -273,6 +273,7 @@
         "include_drawings_desc": "Handgeschreven notities en tekeningen meenemen",
         "media_note": "Opmerking: Het wordt aanbevolen tekstinhoud te gebruiken in plaats van mediabestanden.",
         "export_json_desc": "JSON-bestand voor back-up en delen",
+        "export_chordpro_desc": "ChordPro-tekstbestand met akkoorden en tekst",
         "export_freeshow_desc": "FreeShow-presentatie met dia's en akkoorden",
         "print_desc": "Afdrukken of opslaan als PDF",
         "paste_no_link": "Geen gedeelde link gevonden op klembord",

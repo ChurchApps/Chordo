@@ -273,6 +273,7 @@
         "include_drawings_desc": "包含手写笔记与涂鸦",
         "media_note": "提示：建议优先使用文本谱，而非媒体图片。",
         "export_json_desc": "用于备份和分享的 JSON 文件",
+        "export_chordpro_desc": "包含和弦与歌词的 ChordPro 文本文件",
         "export_freeshow_desc": "包含幻灯片与和弦的 FreeShow 演示文稿",
         "print_desc": "打印或保存为 PDF",
         "paste_no_link": "剪贴板中未找到分享链接",

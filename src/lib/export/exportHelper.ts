@@ -1,11 +1,12 @@
+import { convertToChordPro } from "$lib/chords/chordproConverter"
+import { METADATA_CONFIGS } from "$lib/chords/metadata"
 import type { List } from "$lib/models/List"
 import type { Song } from "$lib/models/Song"
-import { buildListSharePayload, buildSongSharePayload, parseSharePayload, type ListShareOptions, type SharePayload, type SongShareOptions } from "$lib/share/shareCodec"
 import { setSharePayload } from "$lib/share/share.svelte"
-import { setActivePage } from "$lib/state/menu.svelte"
+import { buildListSharePayload, buildSongSharePayload, parseSharePayload, type ListShareOptions, type SharePayload, type SongShareOptions } from "$lib/share/shareCodec"
 import { t } from "$lib/state/i18n.svelte"
+import { setActivePage } from "$lib/state/menu.svelte"
 import { showToast } from "$lib/state/toast.svelte"
-
 import { sanitizeFilename } from "$lib/utils/common"
 
 /**
@@ -32,6 +33,57 @@ export async function exportSongAsJson(song: Song, options: SongShareOptions = {
         showToast(t("export", "success"), "success")
     } catch (err) {
         console.error("Failed to export song as JSON:", err)
+        showToast(t("export", "failed"), "error")
+    }
+}
+
+/**
+ * Formats a song as a standard ChordPro string including metadata directives.
+ */
+export function formatSongAsChordPro(song: Song): string {
+    const headerLines: string[] = []
+
+    if (song.name?.trim()) {
+        headerLines.push(`{title: ${song.name.trim()}}`)
+    }
+
+    for (const config of METADATA_CONFIGS) {
+        const value = song.metadata?.[config.key]?.trim()
+        if (!value) continue
+        const directive = config.key === "timeSignature" ? "time" : config.key
+        headerLines.push(`{${directive}: ${value}}`)
+    }
+
+    const body = convertToChordPro(song.content || "").trim()
+
+    if (headerLines.length > 0 && body) {
+        return `${headerLines.join("\n")}\n\n${body}\n`
+    }
+    if (headerLines.length > 0) {
+        return `${headerLines.join("\n")}\n`
+    }
+    return body ? `${body}\n` : ""
+}
+
+/**
+ * Exports a single song as a ChordPro text file (.txt).
+ */
+export function exportSongAsChordPro(song: Song) {
+    try {
+        const chordProStr = formatSongAsChordPro(song)
+        const blob = new Blob([chordProStr], { type: "text/plain;charset=utf-8" })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = sanitizeFilename(song.name || "song", "txt")
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+
+        showToast(t("export", "success"), "success")
+    } catch (err) {
+        console.error("Failed to export song as ChordPro:", err)
         showToast(t("export", "failed"), "error")
     }
 }
@@ -120,4 +172,3 @@ export async function importChordoFile(file: File): Promise<boolean> {
 }
 
 export const importSetlistFile = importChordoFile
-

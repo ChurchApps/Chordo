@@ -273,6 +273,7 @@
         "include_drawings_desc": "Incluir notas manuscritas y dibujos",
         "media_note": "Nota: Se recomienda utilizar contenido de texto en lugar de archivos multimedia.",
         "export_json_desc": "Archivo JSON para copias de seguridad y compartir",
+        "export_chordpro_desc": "Archivo de texto ChordPro con acordes y letra",
         "export_freeshow_desc": "Presentación de FreeShow con diapositivas y acordes",
         "print_desc": "Imprimir o guardar como PDF",
         "paste_no_link": "No se encontró ningún enlace compartido en el portapapeles",

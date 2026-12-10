@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { exportSetlistAsJson, exportSongAsJson } from "$lib/export/exportHelper"
+    import { exportSetlistAsJson, exportSongAsChordPro, exportSongAsJson } from "$lib/export/exportHelper"
     import { exportAsFreeShowProject } from "$lib/export/freeshowProject"
     import { copyUrlToClipboard, createShare, getCachedShareUrl } from "$lib/share/share"
     import { buildListSharePayload, buildSongSharePayload } from "$lib/share/shareCodec"
@@ -181,6 +181,12 @@
         }
     }
 
+    function handleExportChordPro() {
+        if (isSong && song) {
+            exportSongAsChordPro(song)
+        }
+    }
+
     function handleExportFreeShow() {
         if (list) {
             exportAsFreeShowProject(list, storage.songs)
@@ -309,6 +315,20 @@
                     </div>
                     <span class="material-symbols-outlined download-icon">download</span>
                 </button>
+
+                <!-- Export as ChordPro (for song) -->
+                {#if isSong}
+                    <button type="button" class="export-option-card" onclick={handleExportChordPro}>
+                        <div class="option-icon-container">
+                            <span class="material-symbols-outlined option-icon">description</span>
+                        </div>
+                        <div class="option-text">
+                            <div class="option-title">{t("menu", "export_as")} ChordPro</div>
+                            <div class="option-desc">{t("share", "export_chordpro_desc")}</div>
+                        </div>
+                        <span class="material-symbols-outlined download-icon">download</span>
+                    </button>
+                {/if}
 
                 <!-- Export as FreeShow Project (for setlist) -->
                 {#if isList}

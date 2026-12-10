@@ -273,6 +273,7 @@
         "include_drawings_desc": "Handschriftliche Notizen und Zeichnungen einschließen",
         "media_note": "Hinweis: Es wird empfohlen, Textinhalte statt Mediendateien zu verwenden.",
         "export_json_desc": "JSON-Datei für Backup und Teilen",
+        "export_chordpro_desc": "ChordPro-Textdatei mit Akkorden und Liedtext",
         "export_freeshow_desc": "FreeShow-Präsentation mit Folien und Akkorden",
         "print_desc": "Drucken oder als PDF speichern",
         "paste_no_link": "Kein geteilter Link in der Zwischenablage gefunden",
