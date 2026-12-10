@@ -2,6 +2,7 @@
     import { Songs } from "$lib/models/Song"
     import { openConfirm } from "$lib/state/confirm.svelte"
     import { t } from "$lib/state/i18n.svelte"
+    import { listViewState } from "$lib/state/listView.svelte"
     import { goBack, listEditingState, menuState, setActivePage, setActivePopup } from "$lib/state/menu.svelte"
     import { searchSongs, searchState } from "$lib/state/search.svelte"
     import { resetSetlistAddSort, songSortState } from "$lib/state/songSort.svelte"
@@ -10,6 +11,7 @@
     import { createHoldToSelect } from "$lib/utils/holdToSelect"
     import { onDestroy, onMount } from "svelte"
     import SearchResults from "../common/SearchResults.svelte"
+    import SongGridCard from "../song/SongGridCard.svelte"
 
     let songs = $derived(Songs.get(storage.songs, null, songSortState.sortBy))
     let isArtistSort = $derived(songSortState.sortBy === "artist_asc" || songSortState.sortBy === "artist_desc")
@@ -98,6 +100,11 @@
         setActivePage("song_edit", song.id, song.name)
     }
 
+    function shareSelectedSongs() {
+        if (selectedSongIds.length === 0) return
+        setActivePopup(selectedSongIds.length === 1 ? "share_song" : "share_list", [...selectedSongIds])
+    }
+
     $effect(() => {
         if (listOpened) {
             listEditingState.onCancelSelection = () => {
@@ -113,6 +120,7 @@
     $effect(() => {
         if (!listOpened && isEditing) {
             listEditingState.onDeleteSelected = selectedSongIds.length > 0 ? removeSelectedSongs : undefined
+            listEditingState.onShareSelected = selectedSongIds.length > 0 ? shareSelectedSongs : undefined
             if (selectedSongIds.length === 1) {
                 listEditingState.onEditSelected = editSelectedSong
                 listEditingState.editActionType = "edit"
@@ -122,6 +130,7 @@
             }
         } else if (!isEditing) {
             listEditingState.onDeleteSelected = undefined
+            listEditingState.onShareSelected = undefined
             listEditingState.onEditSelected = undefined
             listEditingState.editActionType = undefined
             selectedSongIds = []
@@ -156,8 +165,9 @@
     {/if}
 
     {#if filteredSongs.length}
-        <md-list class="song-list scroll-list">
-            {#each filteredSongs as song, idx}
+        {@const isGrid = listViewState.songs === "grid"}
+        <div role="list" class="scroll-list" class:song-list={!isGrid} class:song-grid={isGrid}>
+            {#each filteredSongs as song, idx (song.id)}
                 {@const isSelected = listOpened ? addSongsOrder.includes(song.id) : selectedSongIds.includes(song.id)}
                 {@const artist = song.metadata?.artist}
                 {@const key = song.metadata?.key}
@@ -168,50 +178,66 @@
                 {@const showDateHeader = isDateSort && (idx === 0 || dateStr !== prevDateStr)}
 
                 {#if showArtistHeader}
-                    <div class="group-header">
+                    <div class="group-header" class:grid-group-header={isGrid}>
                         <span>{artist || t("sort", "no_artist")}</span>
                     </div>
                 {:else if showDateHeader}
-                    <div class="group-header">
+                    <div class="group-header" class:grid-group-header={isGrid}>
                         <span>{dateStr}</span>
                     </div>
                 {/if}
 
-                <md-list-item
-                    type="button"
-                    class:selected={isSelected}
-                    onpointerdown={(e: PointerEvent) => selection.startPress(e, song.id)}
-                    onpointerup={selection.endPress}
-                    onpointerleave={selection.endPress}
-                    oncontextmenu={(e: MouseEvent) => selection.handleContextMenu(e, song.id)}
-                    onclick={() => handleItemClick(song.id, song.name)}
-                >
-                    <div slot="headline">{song.name}</div>
-                    {#if (!isArtistSort && artist) || key}
-                        <div slot="supporting-text">
-                            {#if !isArtistSort && artist}<span class="supporting-artist">{artist}</span>{/if}
-                            {#if key}
-                                <span class="supporting-key">
-                                    {#if !isArtistSort && artist}&nbsp;•&nbsp;{/if}{t("common", "key")}: {key}
-                                </span>
-                            {/if}
-                        </div>
-                    {/if}
-                    <md-icon slot="start">music_note</md-icon>
-                    {#if listOpened && isSelected}
-                        <span slot="end" class="number">{addSongsOrder.indexOf(song.id) + 1}</span>
-                    {:else if listOpened}
-                        <md-icon slot="end" style="opacity: 0.4;">radio_button_unchecked</md-icon>
-                    {:else if isEditing && isSelected}
-                        <md-icon slot="end" style="color: var(--md-sys-color-primary);">check_circle</md-icon>
-                    {:else if isEditing}
-                        <md-icon slot="end" style="opacity: 0.4;">radio_button_unchecked</md-icon>
-                    {:else}
-                        <md-icon slot="end" style="opacity: 0.8;">keyboard_arrow_right</md-icon>
-                    {/if}
-                </md-list-item>
+                {#if isGrid}
+                    {@const subtitle = [!isArtistSort ? artist : "", key ? `${t("common", "key")}: ${key}` : ""].filter(Boolean).join(" • ")}
+                    <SongGridCard
+                        songId={song.id}
+                        name={song.name}
+                        {subtitle}
+                        selected={isSelected}
+                        badgeText={listOpened && isSelected ? String(addSongsOrder.indexOf(song.id) + 1) : ""}
+                        onpointerdown={(e) => selection.startPress(e, song.id)}
+                        onpointerup={selection.endPress}
+                        onpointerleave={selection.endPress}
+                        oncontextmenu={(e) => selection.handleContextMenu(e, song.id)}
+                        onclick={() => handleItemClick(song.id, song.name)}
+                    />
+                {:else}
+                    <md-list-item
+                        type="button"
+                        class:selected={isSelected}
+                        onpointerdown={(e: PointerEvent) => selection.startPress(e, song.id)}
+                        onpointerup={selection.endPress}
+                        onpointerleave={selection.endPress}
+                        oncontextmenu={(e: MouseEvent) => selection.handleContextMenu(e, song.id)}
+                        onclick={() => handleItemClick(song.id, song.name)}
+                    >
+                        <div slot="headline">{song.name}</div>
+                        {#if (!isArtistSort && artist) || key}
+                            <div slot="supporting-text">
+                                {#if !isArtistSort && artist}<span class="supporting-artist">{artist}</span>{/if}
+                                {#if key}
+                                    <span class="supporting-key">
+                                        {#if !isArtistSort && artist}&nbsp;•&nbsp;{/if}{t("common", "key")}: {key}
+                                    </span>
+                                {/if}
+                            </div>
+                        {/if}
+                        <md-icon slot="start">music_note</md-icon>
+                        {#if listOpened && isSelected}
+                            <span slot="end" class="number">{addSongsOrder.indexOf(song.id) + 1}</span>
+                        {:else if listOpened}
+                            <md-icon slot="end" style="opacity: 0.4;">radio_button_unchecked</md-icon>
+                        {:else if isEditing && isSelected}
+                            <md-icon slot="end" style="color: var(--md-sys-color-primary);">check_circle</md-icon>
+                        {:else if isEditing}
+                            <md-icon slot="end" style="opacity: 0.4;">radio_button_unchecked</md-icon>
+                        {:else}
+                            <md-icon slot="end" style="opacity: 0.8;">keyboard_arrow_right</md-icon>
+                        {/if}
+                    </md-list-item>
+                {/if}
             {/each}
-        </md-list>
+        </div>
     {:else if isSearching}
         <SearchResults />
     {:else}
@@ -258,6 +284,34 @@
         padding: 0;
         display: flex;
         flex-direction: column;
+    }
+
+    .song-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        padding: 12px 16px 88px;
+        box-sizing: border-box;
+        align-content: start;
+        flex: 1;
+        min-height: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    @media (min-width: 640px) {
+        .song-grid {
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 16px;
+        }
+    }
+
+    .grid-group-header {
+        grid-column: 1 / -1;
+        margin: 0 -16px;
+        padding-bottom: 8px;
+        z-index: 2;
     }
 
     md-list-item.selected {

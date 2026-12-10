@@ -3,7 +3,9 @@ import { sortSongs, type SongSortOption } from "../state/songSort.svelte"
 import { FileSystem } from "../storage/FileSystem"
 import storage from "../storage/StorageManager.svelte"
 import { getId, type NonFunctionProperties } from "../utils/common"
+import { hasSongDrawings, normalizeDrawings, updateSinglePageDrawings, type SongDrawing, type SongDrawings } from "../utils/drawings"
 import { cleanPlaybackUrl } from "../utils/playback"
+export { hasSongDrawings, normalizeDrawings, type SongDrawing, type SongDrawings }
 export type { SongMetadata, SongSortOption }
 
 export class Songs {
@@ -38,7 +40,7 @@ export class Song {
     spotify?: string
     createdAt: number
     lastTransposed?: string
-    drawings: string[]
+    drawings: SongDrawings
     images: string[]
     accessDays?: number
     expiresAt?: number
@@ -54,7 +56,7 @@ export class Song {
         this.spotify = this.playbackUrl
         this.createdAt = data.createdAt ?? Date.now()
         this.lastTransposed = data.lastTransposed
-        this.drawings = data.drawings ?? []
+        this.drawings = normalizeDrawings(data.drawings)
         this.images = data.images ?? []
         this.accessDays = data.accessDays ?? 0
         this.expiresAt = data.expiresAt
@@ -134,20 +136,17 @@ export class Song {
         const [movedImage] = this.images.splice(fromIndex, 1)
         this.images.splice(toIndex, 0, movedImage)
 
-        if (this.drawings && this.drawings.length > 0) {
-            const [movedDrawing] = this.drawings.splice(fromIndex, 1)
-            this.drawings.splice(toIndex, 0, movedDrawing)
-        }
+        updateSinglePageDrawings(this.drawings, this.images.length, (pages) => {
+            const [moved] = pages.splice(fromIndex, 1)
+            pages.splice(toIndex, 0, moved)
+        })
     }
 
     async removeImage(index: number): Promise<void> {
         if (!this.images || index < 0 || index >= this.images.length) return
+        const prevCount = this.images.length
         const [filename] = this.images.splice(index, 1)
-        if (filename) {
-            await FileSystem.deleteMedia(filename)
-        }
-        if (this.drawings && this.drawings.length > index) {
-            this.drawings.splice(index, 1)
-        }
+        if (filename) await FileSystem.deleteMedia(filename)
+        updateSinglePageDrawings(this.drawings, prevCount, (pages) => pages.splice(index, 1))
     }
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Folder } from "$lib/models/Folder"
     import { List } from "$lib/models/List"
-    import { Song } from "$lib/models/Song"
+    import { normalizeDrawings, Song } from "$lib/models/Song"
     import { cacheSharePayload, copyCurrentShareLink } from "$lib/share/share"
     import { clearSharePayload, sharePreviewState } from "$lib/share/share.svelte"
     import { buildListSharePayload, buildSongSharePayload, isListContentEqual, isSongContentEqual } from "$lib/share/shareCodec"
@@ -102,7 +102,8 @@
         if (source.playbackUrl) target.playbackUrl = source.playbackUrl
         if (source.url) target.url = source.url
         if (source.lastTransposed) target.lastTransposed = source.lastTransposed
-        if (source.drawings && source.drawings.length > 0) target.drawings = source.drawings
+        const normalizedDrawings = normalizeDrawings(source.drawings)
+        if (Object.keys(normalizedDrawings).length > 0) target.drawings = normalizedDrawings
         // Only adopt expiresAt if the target song was already an imported/expiring song
         if (target.expiresAt && source.expiresAt) target.expiresAt = source.expiresAt
         await saveSourceImages(target, source.images)
@@ -122,7 +123,7 @@
             playbackUrl: source.playbackUrl,
             url: source.url,
             lastTransposed: source.lastTransposed,
-            drawings: Array.isArray(source.drawings) ? source.drawings : [],
+            drawings: normalizeDrawings(source.drawings),
             accessDays: shouldImportExpiry ? source.accessDays : (source.accessDays ?? 0),
             expiresAt: shouldImportExpiry ? source.expiresAt : undefined,
             createdAt: source.createdAt || Date.now()

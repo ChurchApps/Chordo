@@ -16,10 +16,16 @@ export class PdfUnsupportedBrowserError extends Error {
  * Reads a PDF file, renders each page into a PNG Data URL at 2x scale,
  * and extracts all embedded text items with preserved line structure.
  */
-export async function processPdfFile(
-    file: File,
-    onProgress?: PdfProgressCallback
-): Promise<ProcessedPdfResult> {
+export async function processPdfFile(file: File, onProgress?: PdfProgressCallback): Promise<ProcessedPdfResult> {
+    const arrayBuffer = await file.arrayBuffer()
+    return processPdfData(new Uint8Array(arrayBuffer), onProgress)
+}
+
+/**
+ * Processes raw PDF bytes, rendering each page into a PNG Data URL at 2x scale
+ * and extracting all embedded text items with preserved line structure.
+ */
+export async function processPdfData(data: Uint8Array, onProgress?: PdfProgressCallback): Promise<ProcessedPdfResult> {
     let pdfjsLib: any
     let pdfWorker: any
 
@@ -29,16 +35,13 @@ export async function processPdfFile(
         pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
     } catch (err) {
         console.error("Failed to load PDF.js library in this browser:", err)
-        throw new PdfUnsupportedBrowserError(
-            "Your browser does not support PDF import. Please convert the file to images or update your browser."
-        )
+        throw new PdfUnsupportedBrowserError("Your browser does not support PDF import. Please convert the file to images or update your browser.")
     }
 
     try {
         let loadingTask: any
         try {
-            const arrayBuffer = await file.arrayBuffer()
-            loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) })
+            loadingTask = pdfjsLib.getDocument({ data })
             const pdf = await loadingTask.promise
 
             const imageUrls: string[] = []

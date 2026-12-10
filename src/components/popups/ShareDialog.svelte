@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { exportSetlistAsJson, exportSongAsJson } from "$lib/export/exportHelper"
+    import { exportSetlistAsJson, exportSongAsChordPro, exportSongAsJson, exportSongsAsChordPro, exportSongsAsJson } from "$lib/export/exportHelper"
     import { exportAsFreeShowProject } from "$lib/export/freeshowProject"
+    import { hasSongDrawings, type Song } from "$lib/models/Song"
     import { copyUrlToClipboard, createShare, getCachedShareUrl } from "$lib/share/share"
     import { buildListSharePayload, buildSongSharePayload } from "$lib/share/shareCodec"
     import { t } from "$lib/state/i18n.svelte"
@@ -25,15 +26,24 @@
 
     const isSong = $derived(popupState.popupId === "share_song")
     const isList = $derived(popupState.popupId === "share_list")
+    const isMultiSong = $derived(isList && popupState.targetIds.length > 1)
+    const canPrint = $derived(popupState.targetIds.length === 0)
 
     const song = $derived.by(() => {
         if (!isSong) return null
+        if (popupState.targetIds[0]) return storage.getSongById(popupState.targetIds[0]) ?? null
         return getCurrentSong()?.song ?? (menuState.contentId ? storage.getSongById(menuState.contentId) : null)
     })
 
+    const selectedSongs = $derived.by((): Song[] => {
+        if (!isMultiSong) return []
+        return popupState.targetIds.map((id) => storage.getSongById(id)).filter((s): s is Song => Boolean(s))
+    })
+
     const list = $derived.by(() => {
-        if (!isList) return null
-        return menuState.contentId ? storage.getListById(menuState.contentId) : null
+        if (!isList || isMultiSong) return null
+        const id = popupState.targetIds[0] ?? menuState.contentId
+        return id ? storage.getListById(id) : null
     })
 
     const title = $derived(isSong ? (song?.name ?? "") : (list?.name ?? ""))
@@ -42,15 +52,10 @@
     let includeDrawings = $state(false)
 
     const hasDrawings = $derived.by(() => {
-        if (isSong && song) {
-            return Boolean(song.drawings && song.drawings.some((d) => Boolean(d && d.trim())))
-        }
+        if (isSong && song) return hasSongDrawings(song.drawings)
+        if (isMultiSong) return selectedSongs.some((s) => hasSongDrawings(s.drawings))
         if (isList && list) {
-            return list.songs.some((item) => {
-                if (!item.id) return false
-                const s = storage.getSongById(item.id)
-                return Boolean(s?.drawings && s.drawings.some((d) => Boolean(d && d.trim())))
-            })
+            return list.songs.some((item) => item.id && hasSongDrawings(storage.getSongById(item.id)?.drawings))
         }
         return false
     })
@@ -58,6 +63,9 @@
     const hasMedia = $derived.by(() => {
         if (isSong && song) {
             return Boolean(song.images && song.images.some((img) => Boolean(img && img.trim())))
+        }
+        if (isMultiSong) {
+            return selectedSongs.some((s) => Boolean(s.images && s.images.some((img) => Boolean(img && img.trim()))))
         }
         if (isList && list) {
             return list.songs.some((item) => {
@@ -77,7 +85,7 @@
     const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
 
     $effect(() => {
-        if (popupState.popupId === "share_song" || popupState.popupId === "share_list") {
+        if ((popupState.popupId === "share_song" || popupState.popupId === "share_list") && !isMultiSong) {
             if (!shareUrl && !isGenerating && (song || list)) {
                 checkCachedUrl()
             }
@@ -176,8 +184,18 @@
     function handleExportJson() {
         if (isSong && song) {
             exportSongAsJson(song, { includeDrawings })
+        } else if (isMultiSong && selectedSongs.length > 0) {
+            exportSongsAsJson(selectedSongs, { includeDrawings })
         } else if (isList && list) {
             exportSetlistAsJson(list, storage.songs, { includeMedia, includeDrawings })
+        }
+    }
+
+    function handleExportChordPro() {
+        if (isSong && song) {
+            exportSongAsChordPro(song)
+        } else if (isMultiSong && selectedSongs.length > 0) {
+            exportSongsAsChordPro(selectedSongs)
         }
     }
 
@@ -239,47 +257,49 @@
         {/if}
 
         <!-- Share URL Section -->
-        <div class="section-container">
-            <div class="section-title">{t("share", "share_link")}</div>
+        {#if !isMultiSong}
+            <div class="section-container">
+                <div class="section-title">{t("share", "share_link")}</div>
 
-            {#if shareUrl}
-                <div class="url-input-row">
-                    <input type="text" readonly value={shareUrl} class="share-url-input" onclick={(e) => (e.currentTarget as HTMLInputElement).select()} />
+                {#if shareUrl}
+                    <div class="url-input-row">
+                        <input type="text" readonly value={shareUrl} class="share-url-input" onclick={(e) => (e.currentTarget as HTMLInputElement).select()} />
+                    </div>
+                {/if}
+
+                {#if isGenerating}
+                    <div class="loading-state">
+                        <md-linear-progress indeterminate></md-linear-progress>
+                        <span class="loading-text">{t("share", "generating_link")}</span>
+                    </div>
+                {:else if generateError}
+                    <div class="error-state">
+                        <span>{generateError}</span>
+                        <md-text-button onclick={generateUrl}>{t("common", "redo")}</md-text-button>
+                    </div>
+                {/if}
+
+                <div class="share-actions-row">
+                    <md-filled-button class="copy-button" onclick={handleCopyUrl} disabled={isGenerating}>
+                        <span class="material-symbols-outlined" slot="icon">{copied ? "check" : "content_copy"}</span>
+                        {copied ? t("share", "copied") : t("share", "copy_share_url")}
+                    </md-filled-button>
+
+                    {#if canNativeShare}
+                        <md-outlined-icon-button onclick={handleNativeShare} disabled={isGenerating} title={t("share", "share_via")} aria-label={t("share", "share_via")}>
+                            <span class="material-symbols-outlined">share</span>
+                        </md-outlined-icon-button>
+                    {/if}
                 </div>
-            {/if}
 
-            {#if isGenerating}
-                <div class="loading-state">
-                    <md-linear-progress indeterminate></md-linear-progress>
-                    <span class="loading-text">{t("share", "generating_link")}</span>
-                </div>
-            {:else if generateError}
-                <div class="error-state">
-                    <span>{generateError}</span>
-                    <md-text-button onclick={generateUrl}>{t("common", "redo")}</md-text-button>
-                </div>
-            {/if}
-
-            <div class="share-actions-row">
-                <md-filled-button class="copy-button" onclick={handleCopyUrl} disabled={isGenerating}>
-                    <span class="material-symbols-outlined" slot="icon">{copied ? "check" : "content_copy"}</span>
-                    {copied ? t("share", "copied") : t("share", "copy_share_url")}
-                </md-filled-button>
-
-                {#if canNativeShare}
-                    <md-outlined-icon-button onclick={handleNativeShare} disabled={isGenerating} title={t("share", "share_via")} aria-label={t("share", "share_via")}>
-                        <span class="material-symbols-outlined">share</span>
-                    </md-outlined-icon-button>
+                {#if (isSong && hasMedia) || (isList && includeMedia && hasMedia)}
+                    <div class="media-notice">
+                        <span class="material-symbols-outlined notice-icon">info</span>
+                        <span>{t("share", "media_note")}</span>
+                    </div>
                 {/if}
             </div>
-
-            {#if (isSong && hasMedia) || (isList && includeMedia && hasMedia)}
-                <div class="media-notice">
-                    <span class="material-symbols-outlined notice-icon">info</span>
-                    <span>{t("share", "media_note")}</span>
-                </div>
-            {/if}
-        </div>
+        {/if}
 
         <!-- Export Files Section -->
         <div class="section-container">
@@ -287,16 +307,18 @@
 
             <div class="export-options-list">
                 <!-- Print / Save as PDF -->
-                <button type="button" class="export-option-card" onclick={handlePrint}>
-                    <div class="option-icon-container">
-                        <span class="material-symbols-outlined option-icon">docs</span>
-                    </div>
-                    <div class="option-text">
-                        <div class="option-title">{t("menu", "print")}</div>
-                        <div class="option-desc">{t("share", "print_desc")}</div>
-                    </div>
-                    <span class="material-symbols-outlined download-icon">print</span>
-                </button>
+                {#if canPrint}
+                    <button type="button" class="export-option-card" onclick={handlePrint}>
+                        <div class="option-icon-container">
+                            <span class="material-symbols-outlined option-icon">docs</span>
+                        </div>
+                        <div class="option-text">
+                            <div class="option-title">{t("menu", "print")}</div>
+                            <div class="option-desc">{t("share", "print_desc")}</div>
+                        </div>
+                        <span class="material-symbols-outlined download-icon">print</span>
+                    </button>
+                {/if}
 
                 <!-- Export as JSON -->
                 <button type="button" class="export-option-card" onclick={handleExportJson}>
@@ -310,8 +332,22 @@
                     <span class="material-symbols-outlined download-icon">download</span>
                 </button>
 
+                <!-- Export as ChordPro (for song or multi-song selection) -->
+                {#if isSong || isMultiSong}
+                    <button type="button" class="export-option-card" onclick={handleExportChordPro}>
+                        <div class="option-icon-container">
+                            <span class="material-symbols-outlined option-icon">description</span>
+                        </div>
+                        <div class="option-text">
+                            <div class="option-title">{t("menu", "export_as")} ChordPro</div>
+                            <div class="option-desc">{t("share", "export_chordpro_desc")}</div>
+                        </div>
+                        <span class="material-symbols-outlined download-icon">download</span>
+                    </button>
+                {/if}
+
                 <!-- Export as FreeShow Project (for setlist) -->
-                {#if isList}
+                {#if isList && !isMultiSong}
                     <button type="button" class="export-option-card" onclick={handleExportFreeShow}>
                         <div class="option-icon-container">
                             <span class="material-symbols-outlined option-icon">slideshow</span>

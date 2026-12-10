@@ -4,7 +4,7 @@
     import storage from "$lib/storage/StorageManager.svelte"
     import { showToast } from "$lib/state/toast.svelte"
 
-    const selectedListIds: string[] = $derived(popupState.targetId ? popupState.targetId.split(",").filter(Boolean) : [])
+    const selectedListIds: string[] = $derived(popupState.targetIds)
 
     import { menuState } from "$lib/state/menu.svelte"
     import { Folders } from "$lib/models/Folder"

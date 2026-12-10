@@ -51,7 +51,9 @@
         "refresh": "Refresh",
         "move": "Move",
         "new": "New",
-        "changed": "Changed"
+        "changed": "Changed",
+        "view_list": "List",
+        "view_grid": "Grid"
     },
     "pages": {
         "folder": "Folder",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "Include handwritten notes and drawings",
         "media_note": "Note: It is recommended to use text content instead of media.",
         "export_json_desc": "JSON file for backup and sharing",
+        "export_chordpro_desc": "ChordPro text file with chords and lyrics",
         "export_freeshow_desc": "FreeShow presentation with slides and chords",
         "print_desc": "Print or save as PDF",
         "paste_no_link": "No shared link found in clipboard",

@@ -7,6 +7,17 @@ export interface ReorderState {
     draggedIdx: number | null
     draggedIndices: number[]
     dragOverIdx: number | null
+    lastMoveAt?: number
+}
+
+const REORDER_COOLDOWN_MS = 120
+
+function setDragOverIdx(state: ReorderState, nextIdx: number): void {
+    if (state.dragOverIdx === nextIdx) return
+    const now = performance.now()
+    if (state.lastMoveAt && now - state.lastMoveAt < REORDER_COOLDOWN_MS) return
+    state.dragOverIdx = nextIdx
+    state.lastMoveAt = now
 }
 
 function reorderArray<T>(items: T[], fromIndices: number[], targetIdx: number) {
@@ -14,11 +25,7 @@ function reorderArray<T>(items: T[], fromIndices: number[], targetIdx: number) {
     const remaining = items.filter((_, idx) => !indicesToMove.includes(idx))
     const moved = items.filter((_, idx) => indicesToMove.includes(idx))
 
-    let insertAt = 0
-    for (let i = 0; i < items.length; i++) {
-        if (i === targetIdx) break
-        if (!indicesToMove.includes(i)) insertAt++
-    }
+    const insertAt = Math.max(0, Math.min(targetIdx, remaining.length))
 
     const result = [...remaining]
     result.splice(insertAt, 0, ...moved)
@@ -46,6 +53,7 @@ export function resetDragState(state: ReorderState): void {
     state.draggedIdx = null
     state.draggedIndices = []
     state.dragOverIdx = null
+    state.lastMoveAt = 0
 }
 
 /**
@@ -80,8 +88,8 @@ function autoScrollElement(el: HTMLElement | null, clientY: number): void {
 export function handleItemDragOver(e: DragEvent, currentVisualIdx: number, state: ReorderState): void {
     e.preventDefault()
     e.stopPropagation()
-    if (state.draggedIdx !== null && state.dragOverIdx !== currentVisualIdx) {
-        state.dragOverIdx = currentVisualIdx
+    if (state.draggedIdx !== null) {
+        setDragOverIdx(state, currentVisualIdx)
     }
     autoScrollElement(e.currentTarget as HTMLElement, e.clientY)
 }
@@ -106,7 +114,12 @@ export function handleItemDrop(e: DragEvent, targetIdx: number, state: ReorderSt
 export function handleContainerDragOver(e: DragEvent, totalItemsCount: number, state: ReorderState): void {
     e.preventDefault()
     if (state.draggedIdx !== null && state.dragOverIdx !== totalItemsCount) {
-        state.dragOverIdx = totalItemsCount
+        const container = e.currentTarget as HTMLElement | null
+        const items = container?.querySelectorAll("[data-reorder-idx]")
+        const lastItem = items?.length ? items[items.length - 1] : null
+        if (!lastItem || e.clientY > lastItem.getBoundingClientRect().bottom) {
+            setDragOverIdx(state, totalItemsCount)
+        }
     }
     autoScrollElement(e.currentTarget as HTMLElement, e.clientY)
 }
@@ -118,7 +131,8 @@ export function handleContainerDrop(e: DragEvent, totalItemsCount: number, state
     e.preventDefault()
     if (state.draggedIdx !== null) {
         const indices = state.draggedIndices.length > 0 ? state.draggedIndices : [state.draggedIdx]
-        if (totalItemsCount !== state.draggedIdx) onMoveBatch(indices, totalItemsCount)
+        const target = state.dragOverIdx !== null ? state.dragOverIdx : totalItemsCount
+        if (target !== state.draggedIdx) onMoveBatch(indices, target)
     }
     resetDragState(state)
 }
@@ -176,8 +190,8 @@ export function handlePointerDragStart(
             const rawIdx = targetWrapper.getAttribute(itemSelector.replace(/[\[\]]/g, ""))
             if (rawIdx !== null) {
                 const targetVisualIdx = parseInt(rawIdx, 10)
-                if (!isNaN(targetVisualIdx) && state.dragOverIdx !== targetVisualIdx) {
-                    state.dragOverIdx = targetVisualIdx
+                if (!isNaN(targetVisualIdx)) {
+                    setDragOverIdx(state, targetVisualIdx)
                 }
             }
         } else if (el.closest(".add-section-area")) {

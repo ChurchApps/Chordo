@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { getDrawing, setDrawing as saveDrawingEntry } from "$lib/utils/drawings"
     import { createRafScheduler } from "$lib/utils/common"
     import { getExternalSong, getPlanAsList } from "$lib/integrations/integrationState.svelte"
     import type { ListSongItem } from "$lib/models/List"
@@ -107,8 +108,59 @@
     let totalPages = $state(1)
     let sliderEl = $state<HTMLDivElement | null>(null)
 
+    function computePagesPerView(): number {
+        if (typeof window === "undefined") return 1
+        const marginY = window.innerWidth <= 600 ? 6 : 10
+        const gap = window.innerWidth <= 600 ? 0 : 10
+        const pageWidth = Math.max(1, window.innerHeight - marginY) * (210 / 297)
+        return Math.max(1, Math.floor(window.innerWidth / (pageWidth + gap)))
+    }
+
+    let pagesPerView = $state(computePagesPerView())
+    let effectivePagesPerView = $derived(Math.min(pagesPerView, Math.max(1, totalPages)))
+    let maxPageIndex = $derived(Math.floor(Math.max(0, totalPages - 1) / effectivePagesPerView) * effectivePagesPerView)
+
+    let drawingKey = $derived.by(() => {
+        const activeId = visibleSong?.id ?? null
+        const parts: string[] = []
+        for (let offset = 0; offset < effectivePagesPerView; offset++) {
+            const idx = currentPageIndex + offset
+            if (idx >= totalPages) break
+            const id = pageSongMap[idx]
+            const page = pageIndexMap[idx] ?? 0
+            parts.push(id === activeId ? `${page}` : `${id ?? "s"}:${page}`)
+        }
+        return `${effectivePagesPerView}:${parts.join(",")}`
+    })
+
+    function setDrawing(dataUrl: string) {
+        if (!visibleSong) return
+        if (!visibleSong.drawings) visibleSong.drawings = {}
+        saveDrawingEntry(visibleSong.drawings, drawingKey, dataUrl)
+    }
+
+    function snapToPageGroup(pageIdx: number, perView = effectivePagesPerView): number {
+        const clamped = Math.max(0, Math.min(pageIdx, Math.max(0, totalPages - 1)))
+        return Math.floor(clamped / perView) * perView
+    }
+
+    function isPageActive(pageIdx: number): boolean {
+        return pageIdx >= currentPageIndex && pageIdx < currentPageIndex + effectivePagesPerView
+    }
+
+    function handleResize() {
+        const next = computePagesPerView()
+        if (next !== pagesPerView) {
+            pagesPerView = next
+            const nextEffective = Math.min(next, Math.max(1, totalPages))
+            currentPageIndex = snapToPageGroup(currentPageIndex, nextEffective)
+        }
+        setPositionByIndex(false)
+    }
+
     function initSlider(node: HTMLElement) {
-        node.style.transform = `translate3d(-${initialSlideIndex * 100}vw, 0, 0)`
+        const slotVw = 100 / effectivePagesPerView
+        node.style.transform = `translate3d(-${snapToPageGroup(initialSlideIndex) * slotVw}vw, 0, 0)`
     }
 
     // Gesture tracking state
@@ -161,7 +213,7 @@
 
     function goToPrevPage() {
         if (currentPageIndex > 0) {
-            currentPageIndex--
+            currentPageIndex = Math.max(0, currentPageIndex - effectivePagesPerView)
             setPositionByIndex(true)
         } else {
             toggleActions()
@@ -169,8 +221,8 @@
     }
 
     function goToNextPage() {
-        if (currentPageIndex < totalPages - 1) {
-            currentPageIndex++
+        if (currentPageIndex < maxPageIndex) {
+            currentPageIndex = Math.min(maxPageIndex, currentPageIndex + effectivePagesPerView)
             setPositionByIndex(true)
         } else {
             toggleActions()
@@ -208,9 +260,12 @@
             }
         }
 
-        if (targetPage !== -1 && targetPage !== currentPageIndex) {
-            currentPageIndex = targetPage
-            setPositionByIndex(true)
+        if (targetPage !== -1) {
+            const snapped = snapToPageGroup(targetPage)
+            if (snapped !== currentPageIndex) {
+                currentPageIndex = snapped
+                setPositionByIndex(true)
+            }
         }
     }
 
@@ -449,13 +504,13 @@
         isDragging = false
 
         const movedBy = currentTranslate - prevTranslate
-        const viewportWidth = window.innerWidth
-        const threshold = viewportWidth * 0.2
+        const slotWidth = window.innerWidth / effectivePagesPerView
+        const threshold = slotWidth * 0.2
 
-        if (movedBy < -threshold && currentPageIndex < totalPages - 1) {
-            currentPageIndex++
+        if (movedBy < -threshold && currentPageIndex < maxPageIndex) {
+            currentPageIndex = Math.min(maxPageIndex, currentPageIndex + effectivePagesPerView)
         } else if (movedBy > threshold && currentPageIndex > 0) {
-            currentPageIndex--
+            currentPageIndex = Math.max(0, currentPageIndex - effectivePagesPerView)
         }
 
         setPositionByIndex()
@@ -533,8 +588,10 @@
             clearTimeout(transitionTimer)
             transitionTimer = null
         }
-        const viewportWidth = window.innerWidth
-        currentTranslate = -currentPageIndex * viewportWidth
+        const snappedIndex = snapToPageGroup(currentPageIndex)
+        if (snappedIndex !== currentPageIndex) currentPageIndex = snappedIndex
+        const slotWidth = window.innerWidth / effectivePagesPerView
+        currentTranslate = -currentPageIndex * slotWidth
         prevTranslate = currentTranslate
 
         const duration = animate ? getTransitionDuration() : 0
@@ -688,7 +745,7 @@
     })
 </script>
 
-<svelte:window onclick={windowClick} onkeydown={handleKeydown} ontouchstart={handleTouchStart} ontouchmove={handleTouchMove} ontouchend={() => (initialPinchDist = 0)} ontouchcancel={() => (initialPinchDist = 0)} />
+<svelte:window onclick={windowClick} onkeydown={handleKeydown} onresize={handleResize} ontouchstart={handleTouchStart} ontouchmove={handleTouchMove} ontouchend={() => (initialPinchDist = 0)} ontouchcancel={() => (initialPinchDist = 0)} />
 
 {#if actionsVisible}
     <header transition:slide={{ duration: 200, axis: "y" }}>
@@ -834,8 +891,13 @@
 
     <footer transition:slide={{ duration: 200, axis: "y" }}>
         {#if totalPages > 30}
+            {@const lastVisible = Math.min(totalPages, currentPageIndex + effectivePagesPerView)}
             <div class="progress-number">
-                {currentPageIndex + 1}/{totalPages}
+                {#if lastVisible > currentPageIndex + 1}
+                    {currentPageIndex + 1}–{lastVisible}/{totalPages}
+                {:else}
+                    {currentPageIndex + 1}/{totalPages}
+                {/if}
             </div>
         {:else}
             {@const songGroups = (() => {
@@ -860,7 +922,7 @@
                 }
 
                 for (const group of groups) {
-                    group.isCurrentSong = group.pages.includes(currentPageIndex)
+                    group.isCurrentSong = group.pages.some(isPageActive)
                 }
 
                 return groups
@@ -870,16 +932,18 @@
                     {#if group.pages.length > 1}
                         <div class="song-dot-group" class:active-song={group.isCurrentSong}>
                             {#each group.pages as pageIdx}
+                                {@const active = isPageActive(pageIdx)}
                                 <button
                                     type="button"
                                     class="dot"
-                                    class:active={pageIdx === currentPageIndex}
-                                    class:same-song={group.isCurrentSong && pageIdx !== currentPageIndex}
+                                    class:active
+                                    class:same-song={group.isCurrentSong && !active}
                                     aria-label={`Page ${pageIdx + 1}`}
                                     onclick={(e) => {
                                         e.stopPropagation()
-                                        if (pageIdx !== currentPageIndex) {
-                                            currentPageIndex = pageIdx
+                                        const target = snapToPageGroup(pageIdx)
+                                        if (target !== currentPageIndex) {
+                                            currentPageIndex = target
                                             setPositionByIndex(true)
                                         }
                                     }}
@@ -894,12 +958,13 @@
                             type="button"
                             class="dot"
                             class:section-dot={isSection}
-                            class:active={pageIdx === currentPageIndex}
+                            class:active={isPageActive(pageIdx)}
                             aria-label={isSection ? `Section ${pageIdx + 1}` : `Page ${pageIdx + 1}`}
                             onclick={(e) => {
                                 e.stopPropagation()
-                                if (pageIdx !== currentPageIndex) {
-                                    currentPageIndex = pageIdx
+                                const target = snapToPageGroup(pageIdx)
+                                if (target !== currentPageIndex) {
+                                    currentPageIndex = target
                                     setPositionByIndex(true)
                                 }
                             }}
@@ -916,7 +981,7 @@
 {/if}
 
 <main>
-    <div class="slider-viewport">
+    <div class="slider-viewport" style="--pages-per-view: {effectivePagesPerView};">
         <div
             class="slider"
             role="region"
@@ -971,19 +1036,15 @@
         </div>
 
         {#if visibleSong}
-            {@const drawingData = visibleSong.drawings?.[songPageIndex]}
+            {@const drawingData = getDrawing(visibleSong.drawings, drawingKey)}
             {#if isDrawing || !!drawingData}
-                {#key visibleSong.id + ":" + songPageIndex}
+                {#key `${visibleSong.id}:${drawingKey}`}
                     <Draw
                         editable={isDrawing}
                         initialData={drawingData || ""}
-                        onChange={(dataUrl) => {
-                            if (!visibleSong.drawings) visibleSong.drawings = []
-                            visibleSong.drawings[songPageIndex] = dataUrl
-                        }}
+                        onChange={setDrawing}
                         onFinish={(dataUrl) => {
-                            if (!visibleSong.drawings) visibleSong.drawings = []
-                            visibleSong.drawings[songPageIndex] = dataUrl
+                            setDrawing(dataUrl)
                             storage.updateSong(visibleSong)
                             isDrawing = false
                             setPositionByIndex(false)
@@ -1213,6 +1274,10 @@
     }
 
     /* Horizontal pagination container */
+    .slider-viewport :global(.paper-viewer) {
+        width: auto !important;
+    }
+
     .slider-viewport :global(.pages-stack) {
         display: flex !important;
         flex-direction: row !important;
@@ -1239,17 +1304,16 @@
         max-height: calc(100vh - var(--margin-y)) !important;
         max-height: calc(100dvh - var(--margin-y)) !important;
 
-        /* Width adheres to A4 aspect ratio (210/297), constrained by screen width */
-        width: auto !important;
-        max-width: calc(100vw - var(--margin-x)) !important;
+        /* Width adheres to A4 aspect ratio (210/297), constrained by slot width */
+        --slot-w: calc(100vw / var(--pages-per-view, 1));
+        --paper-w: min(calc((100dvh - var(--margin-y)) * (210 / 297)), calc(var(--slot-w) - var(--margin-x)));
+        width: var(--paper-w) !important;
+        max-width: calc(var(--slot-w) - var(--margin-x)) !important;
         aspect-ratio: 210 / 297;
 
-        /* Calculate exact rendered paper width */
-        --paper-w: min(calc((100dvh - var(--margin-y)) * (210 / 297)), calc(100vw - var(--margin-x)));
-
-        /* Auto-calculate side margins so total slot footprint = 100vw */
-        margin-left: calc((100vw - var(--paper-w)) / 2) !important;
-        margin-right: calc((100vw - var(--paper-w)) / 2) !important;
+        /* Auto-calculate side margins so total slot footprint = --slot-w */
+        margin-left: calc((var(--slot-w) - var(--paper-w)) / 2) !important;
+        margin-right: calc((var(--slot-w) - var(--paper-w)) / 2) !important;
 
         flex-shrink: 0 !important;
         box-sizing: border-box !important;

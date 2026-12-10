@@ -20,8 +20,9 @@
         submit: (value: string) => void | Promise<void>
     }
 
-    const currentFolder = $derived(popupState.targetId ? storage.getFolderById(popupState.targetId) : menuState.contentId ? storage.getFolderById(menuState.contentId) : null)
-    const currentList = $derived(popupState.targetId ? storage.getListById(popupState.targetId) : menuState.contentId ? storage.getListById(menuState.contentId) : null)
+    const targetId = $derived(popupState.targetIds[0] ?? menuState.contentId)
+    const currentFolder = $derived(targetId ? storage.getFolderById(targetId) : null)
+    const currentList = $derived(targetId ? storage.getListById(targetId) : null)
 
     const config = $derived.by<DialogConfig | null>(() => {
         switch (popupState.popupId) {

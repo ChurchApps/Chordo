@@ -51,7 +51,9 @@
         "refresh": "Uppdatera",
         "move": "Flytta",
         "new": "Ny",
-        "changed": "Ändrad"
+        "changed": "Ändrad",
+        "view_list": "Lista",
+        "view_grid": "Rutnät"
     },
     "pages": {
         "folder": "Mapp",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "Inkludera handskrivna anteckningar och teckningar",
         "media_note": "Obs: Det rekommenderas att använda textinnehåll istället för mediafiler.",
         "export_json_desc": "JSON-fil för säkerhetskopiering och delning",
+        "export_chordpro_desc": "ChordPro-textfil med ackord och text",
         "export_freeshow_desc": "FreeShow-presentation med bilder och ackord",
         "print_desc": "Skriv ut eller spara som PDF",
         "paste_no_link": "Ingen delad länk hittades i urklipp",

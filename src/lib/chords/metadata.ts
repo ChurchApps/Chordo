@@ -8,6 +8,7 @@ export interface SongMetadata {
     copyright?: string
     composer?: string
     capo?: string
+    notes?: string
     spotify?: string
     [key: string]: string | undefined
 }
@@ -99,6 +100,12 @@ export const METADATA_CONFIGS: MetadataConfig[] = [
         placeholder: "e.g. 2",
         aliases: ["capo"],
         important: true
+    },
+    {
+        key: "notes",
+        label: "Notes",
+        placeholder: "e.g. Acoustic intro, soft bridge",
+        aliases: ["notes", "note"]
     }
 ]
 

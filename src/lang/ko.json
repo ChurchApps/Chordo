@@ -51,7 +51,9 @@
         "refresh": "새로고침",
         "move": "이동",
         "new": "새로 만들기",
-        "changed": "변경됨"
+        "changed": "변경됨",
+        "view_list": "목록",
+        "view_grid": "그리드"
     },
     "pages": {
         "folder": "폴더",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "손글씨 메모 및 그림을 포함합니다",
         "media_note": "참고: 미디어 파일 대신 텍스트 내용을 사용하는 것을 권장합니다.",
         "export_json_desc": "백업 및 공유를 위한 JSON 파일",
+        "export_chordpro_desc": "코드와 가사가 포함된 ChordPro 텍스트 파일",
         "export_freeshow_desc": "슬라이드 및 코드가 포함된 FreeShow 프레젠테이션",
         "print_desc": "인쇄 또는 PDF로 저장",
         "paste_no_link": "클립보드에 공유 링크가 없습니다",

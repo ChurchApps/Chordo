@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { importChordoFile, parseChordoJson } from "$lib/export/exportHelper"
+    import { importChordoFile, importChordoFiles, parseChordoJson } from "$lib/export/exportHelper"
     import { extractSharePayloadFromUrl, resolveSharePayload } from "$lib/share/share"
     import { setSharePayload } from "$lib/share/share.svelte"
     import { t } from "$lib/state/i18n.svelte"
@@ -60,12 +60,16 @@
 
     async function handleFileSelected(e: Event) {
         const input = e.target as HTMLInputElement
-        const file = input.files?.[0]
-        if (!file) return
+        const files = Array.from(input.files || [])
+        if (!files.length) return
 
-        const success = await importChordoFile(file)
-        if (success) {
-            closeDialog()
+        if (files.length === 1) {
+            const success = await importChordoFile(files[0])
+            if (success) closeDialog()
+        } else {
+            const targetListId = menuState.activePage === "list" ? menuState.contentId : null
+            const count = await importChordoFiles(files, targetListId)
+            if (count > 0) closeDialog()
         }
         input.value = ""
     }
@@ -250,7 +254,7 @@
     }
 </script>
 
-<input bind:this={jsonFileInput} type="file" accept=".json,application/json" style="display: none;" onchange={handleFileSelected} />
+<input bind:this={jsonFileInput} type="file" accept=".json,application/json" multiple={isSong} style="display: none;" onchange={handleFileSelected} />
 
 {#if isSong}
     <input bind:this={txtFileInput} type="file" accept="text/plain,.chordpro,.chpro,.cho,.crd,.pro" multiple style="display: none;" onchange={handleTxtFilesSelected} />

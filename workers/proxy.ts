@@ -35,9 +35,9 @@ export default {
                 return new Response("Proxy error: response too large", { status: 502 })
             }
 
-            const body = await response.text()
+            const body = await response.arrayBuffer()
             // ponytail: size checked after buffering for chunked responses — stream if a target ever abuses this
-            if (body.length > MAX_BYTES) {
+            if (body.byteLength > MAX_BYTES) {
                 return new Response("Proxy error: response too large", { status: 502 })
             }
 

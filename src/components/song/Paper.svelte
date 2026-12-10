@@ -90,12 +90,13 @@
             let { page: currentPage, content: currentContent } = createPage(currentPageNum)
             pagesContainerEl.appendChild(currentPage)
 
-            /**
-             * Checks if content exceeds either vertical height OR multi-column width capacity.
-             * Uses a +1px tolerance buffer for subpixel calculation rounding.
-             */
-            const isOverflowing = (container: HTMLElement): boolean => {
-                return container.scrollHeight > container.clientHeight + 1 || container.scrollWidth > container.clientWidth + 1
+            const isOverflowing = (container: HTMLElement): boolean =>
+                container.scrollHeight > container.clientHeight + 1 ||
+                container.scrollWidth > container.clientWidth + Math.max(40, container.clientWidth * 0.2)
+
+            const setSingleColumn = (el: HTMLElement, enabled: boolean) => {
+                el.style.columnCount = enabled ? "1" : ""
+                el.classList.toggle("single-column", enabled)
             }
 
             // FAST PATH: Try cloning all non-empty root nodes into page 1 at once
@@ -106,9 +107,24 @@
                 hasAppended = true
             }
 
-            if (hasAppended && !isOverflowing(currentContent)) {
-                // Entire song content fits on a single page! No line-by-line splitting needed.
-            } else {
+            const fitsOnSinglePage = () => {
+                if (!hasAppended) return false
+                if (!isOverflowing(currentContent)) return true
+
+                const chordProEl = currentContent.querySelector<HTMLElement>(".chordpro-container")
+                if (!chordProEl) return false
+
+                // Try single-column layout first (narrow 2-column wrapping can push a 1-page song over)
+                setSingleColumn(chordProEl, true)
+                if (!isOverflowing(currentContent)) return true
+
+                // Fall back to multi-column while allowing sections to break across columns
+                setSingleColumn(chordProEl, false)
+                chordProEl.classList.add("allow-section-break")
+                return !isOverflowing(currentContent)
+            }
+
+            if (!fitsOnSinglePage()) {
                 // Multi-page or overflowing content: clear page 1 and split child elements
                 currentContent.innerHTML = ""
 
@@ -208,6 +224,7 @@
             const chordProContainers = pagesContainerEl.querySelectorAll<HTMLElement>(".chordpro-container")
             const singleColumnTargets: HTMLElement[] = []
             chordProContainers.forEach((chordProEl) => {
+                if (chordProEl.classList.contains("single-column")) return
                 const containerWidth = chordProEl.clientWidth
                 if (containerWidth <= 0) return
 
@@ -218,11 +235,7 @@
                     singleColumnTargets.push(chordProEl)
                 }
             })
-            singleColumnTargets.forEach((chordProEl) => {
-                chordProEl.style.setProperty("--num-columns", "1")
-                chordProEl.style.columnCount = "1"
-                chordProEl.classList.add("single-column")
-            })
+            singleColumnTargets.forEach((chordProEl) => setSingleColumn(chordProEl, true))
 
             // Update "Page X / Y" footers
             const pageNumbers = pagesContainerEl.querySelectorAll(".page-number")

@@ -1,6 +1,7 @@
 import type { SongMetadata } from "../chords/metadata"
 import type { List } from "../models/List"
 import type { Song } from "../models/Song"
+import { getExportableDrawings, normalizeDrawings } from "../utils/drawings"
 import { FileSystem } from "../storage/FileSystem"
 import { cleanPlaybackUrl } from "../utils/playback"
 
@@ -181,7 +182,7 @@ export async function cleanSongForShare(
         if (valid.length > 0) base64Images = valid
     }
 
-    const validDrawings = includeDrawings && Array.isArray(drawings) ? (drawings as string[]).filter(Boolean) : undefined
+    const validDrawings = includeDrawings ? getExportableDrawings(drawings) : undefined
 
     let expiresAt = (song as any).expiresAt
     const accessDays = (song as any).accessDays
@@ -194,7 +195,7 @@ export async function cleanSongForShare(
         name: (name as string) || "Untitled",
         content: trimmedContent,
         ...(base64Images && base64Images.length ? { images: base64Images } : {}),
-        ...(validDrawings && validDrawings.length ? { drawings: validDrawings } : {}),
+        ...(validDrawings && Object.keys(validDrawings).length ? { drawings: validDrawings } : {}),
         ...(expiresAt ? { expiresAt } : {}),
         ...(metadata && Object.keys(metadata).length ? { metadata } : {}),
         ...(playbackUrl ? { playbackUrl: compressUrl(playbackUrl as string) } : {}),
@@ -212,7 +213,7 @@ const PAYLOAD_PARSERS: Record<string, (payload: any) => SharePayload> = {
             name: data.song?.name || "Untitled",
             content: data.song?.content || "",
             images: Array.isArray(data.song?.images) ? data.song.images : [],
-            drawings: Array.isArray(data.song?.drawings) ? data.song.drawings : [],
+            drawings: normalizeDrawings(data.song?.drawings),
             expiresAt: data.song?.expiresAt,
             metadata: data.song?.metadata || {},
             playbackUrl: expandUrl(data.song?.playbackUrl),
@@ -225,7 +226,7 @@ const PAYLOAD_PARSERS: Record<string, (payload: any) => SharePayload> = {
             name: s?.name || "Untitled",
             content: s?.content || "",
             images: Array.isArray(s?.images) ? s.images : [],
-            drawings: Array.isArray(s?.drawings) ? s.drawings : [],
+            drawings: normalizeDrawings(s?.drawings),
             metadata: s?.metadata || {},
             playbackUrl: expandUrl(s?.playbackUrl),
             url: expandUrl(s?.url)

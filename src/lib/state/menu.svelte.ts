@@ -20,6 +20,7 @@ export const listEditingState = $state<{
     isEditing: boolean
     selectedIndex?: number
     onDeleteSelected?: () => void
+    onShareSelected?: () => void
     onEditSelected?: () => void
     onDuplicateSelected?: () => void
     editActionType?: "rename" | "edit"
@@ -191,10 +192,10 @@ export function goBack(forcePage = false): void {
 /// POPUPS ///
 
 type Popups = keyof typeof popups
-export const popupState = $state<{ popupId: Popups | null; targetId?: string | null }>({ popupId: null, targetId: null })
-export function setActivePopup(popup: Popups | null, targetId?: string | null): void {
+export const popupState = $state<{ popupId: Popups | null; targetIds: string[] }>({ popupId: null, targetIds: [] })
+export function setActivePopup(popup: Popups | null, targetIds?: string | string[] | null): void {
     popupState.popupId = popup
-    popupState.targetId = targetId ?? null
+    popupState.targetIds = Array.isArray(targetIds) ? targetIds : targetIds ? [targetIds] : []
 }
 
 // restore page position when returning from draw

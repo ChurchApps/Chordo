@@ -51,7 +51,9 @@
         "refresh": "更新",
         "move": "移動",
         "new": "新規",
-        "changed": "変更済み"
+        "changed": "変更済み",
+        "view_list": "リスト",
+        "view_grid": "グリッド"
     },
     "pages": {
         "folder": "フォルダ",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "手書きメモや描画を含めます",
         "media_note": "注: メディアファイルの代わりにテキスト譜面を使用することをおすすめします。",
         "export_json_desc": "バックアップおよび共有用のJSONファイル",
+        "export_chordpro_desc": "コードと歌詞を含む ChordPro テキストファイル",
         "export_freeshow_desc": "スライドとコードを含むFreeShowプレゼンテーション",
         "print_desc": "印刷またはPDFとして保存",
         "paste_no_link": "クリップボードに共有リンクが見つかりません",

@@ -51,7 +51,9 @@
         "refresh": "Aggiorna",
         "move": "Sposta",
         "new": "Nuovo",
-        "changed": "Modificato"
+        "changed": "Modificato",
+        "view_list": "Elenco",
+        "view_grid": "Griglia"
     },
     "pages": {
         "folder": "Cartella",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "Includi note manoscritte e disegni",
         "media_note": "Nota: È consigliabile utilizzare testo al posto di allegati multimediali.",
         "export_json_desc": "File JSON per backup e condivisione",
+        "export_chordpro_desc": "File di testo ChordPro con accordi e testo",
         "export_freeshow_desc": "Presentazione FreeShow con diapositive e accordi",
         "print_desc": "Stampa o salva in PDF",
         "paste_no_link": "Nessun link condiviso trovato negli appunti",

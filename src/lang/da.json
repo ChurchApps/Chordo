@@ -51,7 +51,9 @@
         "refresh": "Genopfrisk",
         "move": "Flyt",
         "new": "Ny",
-        "changed": "Ændret"
+        "changed": "Ændret",
+        "view_list": "Liste",
+        "view_grid": "Gitter"
     },
     "pages": {
         "folder": "Mappe",
@@ -273,6 +275,7 @@
         "include_drawings_desc": "Inkluder håndskrevne noter og tegninger",
         "media_note": "Bemærk: Det anbefales at bruge tekstindhold frem for mediefiler.",
         "export_json_desc": "JSON-fil til backup og deling",
+        "export_chordpro_desc": "ChordPro-tekstfil med akkorder og tekst",
         "export_freeshow_desc": "FreeShow-præsentation med dias og akkorder",
         "print_desc": "Udskriv eller gem som PDF",
         "paste_no_link": "Intet delt link fundet i udklipsholderen",
