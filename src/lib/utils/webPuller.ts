@@ -450,20 +450,62 @@ export function extractGoogleDocId(url: string): string | null {
 }
 
 /**
+ * Resolves cloud document/file viewer URLs (Google Docs, Google Drive, Dropbox) to a direct plain-text download URL.
+ */
+function resolveDirectTextSource(url: string): { fetchUrl: string; provider: "Google Doc" | "Google Drive" | "Dropbox" } | null {
+    const trimmed = url.trim()
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+
+    const googleDocId = extractGoogleDocId(normalized)
+    if (googleDocId) {
+        return {
+            fetchUrl: `https://docs.google.com/document/d/${googleDocId}/export?format=txt`,
+            provider: "Google Doc"
+        }
+    }
+
+    const driveMatch = normalized.match(/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/i) || normalized.match(/drive\.google\.com\/open\?[^#]*\bid=([a-zA-Z0-9_-]+)/i)
+    if (driveMatch) {
+        return {
+            fetchUrl: `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`,
+            provider: "Google Drive"
+        }
+    }
+
+    try {
+        const parsed = new URL(normalized)
+        if (/^(?:www\.)?dropbox\.com$/i.test(parsed.hostname)) {
+            parsed.searchParams.delete("raw")
+            parsed.searchParams.set("dl", "1")
+            return {
+                fetchUrl: parsed.toString(),
+                provider: "Dropbox"
+            }
+        }
+    } catch {}
+
+    return null
+}
+
+/**
  * Universal Entry Point: Fetches any web page, runs generic extraction pipeline, cleans metadata, and converts to ChordPro.
  */
 export async function pullAndConvertUrl(url: string): Promise<PulledSongResult> {
-    // Strategy 0: Google Docs URL -> export as plain text
-    const googleDocId = extractGoogleDocId(url)
-    if (googleDocId) {
-        const exportUrl = `https://docs.google.com/document/d/${googleDocId}/export?format=txt`
-        const rawText = (await fetchHtml(exportUrl))
+    // Strategy 0: Direct plain-text cloud links (Google Docs, Google Drive, Dropbox)
+    const directSource = resolveDirectTextSource(url)
+    if (directSource) {
+        const rawText = (await fetchHtml(directSource.fetchUrl))
             .replace(/^\uFEFF/, "")
             .replace(/\r\n/g, "\n")
             .trim()
 
         if (!rawText || /^\s*<(?:!doctype\s+html|html)\b/i.test(rawText)) {
-            throw new Error("Could not access Google Doc. Make sure it is shared as 'Anyone with the link can view'.")
+            const shareHint = directSource.provider === "Dropbox" ? "Make sure the link is publicly shared." : "Make sure it is shared as 'Anyone with the link can view'."
+            throw new Error(`Could not access ${directSource.provider} file. ${shareHint}`)
+        }
+
+        if (rawText.startsWith("%PDF-") || rawText.startsWith("PK\x03\x04") || rawText.includes("\0")) {
+            throw new Error(`Only plain text files (.txt, .cho, .chordpro) can be imported from ${directSource.provider}.`)
         }
 
         const { cleanContent, metadata } = extractAndCleanSongMetadata(rawText)
