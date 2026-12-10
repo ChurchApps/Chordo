@@ -1,7 +1,7 @@
 import { convertToChordPro } from "$lib/chords/chordproConverter"
 import { METADATA_CONFIGS } from "$lib/chords/metadata"
 import type { List } from "$lib/models/List"
-import { Songs, type Song } from "$lib/models/Song"
+import { normalizeDrawings, Songs, type Song } from "$lib/models/Song"
 import { setSharePayload } from "$lib/share/share.svelte"
 import { buildListSharePayload, buildSongSharePayload, parseSharePayload, type ListShareOptions, type SharePayload, type SongShareOptions } from "$lib/share/shareCodec"
 import { t } from "$lib/state/i18n.svelte"
@@ -170,7 +170,7 @@ export async function importChordoFiles(files: File[], targetListId: string | nu
             if (existing) showToast(t("new", "song_exists").replace("{name}", existing.name), "warning")
 
             const song = Songs.create(
-                { ...rest, metadata: metadata ? { ...metadata } : {}, drawings: Array.isArray(drawings) ? [...drawings] : [] },
+                { ...rest, metadata: metadata ? { ...metadata } : {}, drawings: normalizeDrawings(drawings) },
                 targetListId
             )
 

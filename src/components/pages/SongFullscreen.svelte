@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { getDrawing, setDrawing as saveDrawingEntry } from "$lib/utils/drawings"
     import { createRafScheduler } from "$lib/utils/common"
     import { getExternalSong, getPlanAsList } from "$lib/integrations/integrationState.svelte"
     import type { ListSongItem } from "$lib/models/List"
@@ -119,7 +120,7 @@
     let effectivePagesPerView = $derived(Math.min(pagesPerView, Math.max(1, totalPages)))
     let maxPageIndex = $derived(Math.floor(Math.max(0, totalPages - 1) / effectivePagesPerView) * effectivePagesPerView)
 
-    let multipageKey = $derived.by(() => {
+    let drawingKey = $derived.by(() => {
         const activeId = visibleSong?.id ?? null
         const parts: string[] = []
         for (let offset = 0; offset < effectivePagesPerView; offset++) {
@@ -134,14 +135,8 @@
 
     function setDrawing(dataUrl: string) {
         if (!visibleSong) return
-
-        if (effectivePagesPerView > 1) {
-            if (!visibleSong.drawingsMultipage) visibleSong.drawingsMultipage = {}
-            visibleSong.drawingsMultipage[multipageKey] = dataUrl
-        } else {
-            if (!visibleSong.drawings) visibleSong.drawings = []
-            visibleSong.drawings[songPageIndex] = dataUrl
-        }
+        if (!visibleSong.drawings) visibleSong.drawings = {}
+        saveDrawingEntry(visibleSong.drawings, drawingKey, dataUrl)
     }
 
     function snapToPageGroup(pageIdx: number, perView = effectivePagesPerView): number {
@@ -1041,10 +1036,9 @@
         </div>
 
         {#if visibleSong}
-            {@const isMultiPage = effectivePagesPerView > 1}
-            {@const drawingData = isMultiPage ? visibleSong.drawingsMultipage?.[multipageKey] : visibleSong.drawings?.[songPageIndex]}
+            {@const drawingData = getDrawing(visibleSong.drawings, drawingKey)}
             {#if isDrawing || !!drawingData}
-                {#key isMultiPage ? `multipage:${multipageKey}` : `${visibleSong.id}:${songPageIndex}`}
+                {#key `${visibleSong.id}:${drawingKey}`}
                     <Draw
                         editable={isDrawing}
                         initialData={drawingData || ""}

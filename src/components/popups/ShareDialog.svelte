@@ -1,7 +1,7 @@
 <script lang="ts">
     import { exportSetlistAsJson, exportSongAsChordPro, exportSongAsJson, exportSongsAsChordPro, exportSongsAsJson } from "$lib/export/exportHelper"
     import { exportAsFreeShowProject } from "$lib/export/freeshowProject"
-    import type { Song } from "$lib/models/Song"
+    import { hasSongDrawings, type Song } from "$lib/models/Song"
     import { copyUrlToClipboard, createShare, getCachedShareUrl } from "$lib/share/share"
     import { buildListSharePayload, buildSongSharePayload } from "$lib/share/shareCodec"
     import { t } from "$lib/state/i18n.svelte"
@@ -52,18 +52,10 @@
     let includeDrawings = $state(false)
 
     const hasDrawings = $derived.by(() => {
-        if (isSong && song) {
-            return Boolean(song.drawings && song.drawings.some((d) => Boolean(d && d.trim())))
-        }
-        if (isMultiSong) {
-            return selectedSongs.some((s) => Boolean(s.drawings && s.drawings.some((d) => Boolean(d && d.trim()))))
-        }
+        if (isSong && song) return hasSongDrawings(song.drawings)
+        if (isMultiSong) return selectedSongs.some((s) => hasSongDrawings(s.drawings))
         if (isList && list) {
-            return list.songs.some((item) => {
-                if (!item.id) return false
-                const s = storage.getSongById(item.id)
-                return Boolean(s?.drawings && s.drawings.some((d) => Boolean(d && d.trim())))
-            })
+            return list.songs.some((item) => item.id && hasSongDrawings(storage.getSongById(item.id)?.drawings))
         }
         return false
     })
