@@ -217,6 +217,12 @@
         margin-bottom: 25px;
     }
 
+    .chordpro-container:global(.allow-section-break) .chordpro-section {
+        break-inside: auto;
+        -webkit-column-break-inside: auto;
+        page-break-inside: auto;
+    }
+
     .chordpro-section:last-child {
         margin-bottom: 0;
     }
