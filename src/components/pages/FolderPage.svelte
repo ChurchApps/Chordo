@@ -95,7 +95,7 @@
 
     function moveSelectedLists() {
         if (selectedListIds.length === 0) return
-        setActivePopup("move_lists", selectedListIds.join(","))
+        setActivePopup("move_lists", [...selectedListIds])
     }
 
     $effect(() => {

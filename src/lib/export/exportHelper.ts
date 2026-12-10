@@ -9,27 +9,30 @@ import { setActivePage } from "$lib/state/menu.svelte"
 import { showToast } from "$lib/state/toast.svelte"
 import { sanitizeFilename } from "$lib/utils/common"
 
-/**
- * Exports a single song as an uncompressed, full JSON file.
- */
-export async function exportSongAsJson(song: Song, options: SongShareOptions = {}) {
-    try {
-        const payload = await buildSongSharePayload(song, {
-            ...options,
-            includeMedia: true,
-            allowMediaWithText: true
-        })
-        const jsonStr = JSON.stringify(payload, null, 2)
-        const blob = new Blob([jsonStr], { type: "application/json" })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.href = url
-        a.download = sanitizeFilename(`chordo_${song.name}`, "json")
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
+function downloadBlob(content: string, filename: string, type: string) {
+    const url = URL.createObjectURL(new Blob([content], { type }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+}
 
+/**
+ * Exports one or more songs as uncompressed, full JSON files.
+ */
+export async function exportSongsAsJson(songs: Song[], options: SongShareOptions = {}) {
+    if (!songs.length) return
+    try {
+        for (let idx = 0; idx < songs.length; idx++) {
+            const song = songs[idx]
+            const payload = await buildSongSharePayload(song, { ...options, includeMedia: true, allowMediaWithText: true })
+            const download = () => downloadBlob(JSON.stringify(payload, null, 2), sanitizeFilename(`chordo_${song.name}`, "json"), "application/json")
+            if (idx === 0) download()
+            else setTimeout(download, idx * 120)
+        }
         showToast(t("export", "success"), "success")
     } catch (err) {
         console.error("Failed to export song as JSON:", err)
@@ -37,55 +40,46 @@ export async function exportSongAsJson(song: Song, options: SongShareOptions = {
     }
 }
 
+export async function exportSongAsJson(song: Song, options: SongShareOptions = {}) {
+    return exportSongsAsJson([song], options)
+}
+
 /**
  * Formats a song as a standard ChordPro string including metadata directives.
  */
 export function formatSongAsChordPro(song: Song): string {
     const headerLines: string[] = []
+    if (song.name?.trim()) headerLines.push(`{title: ${song.name.trim()}}`)
 
-    if (song.name?.trim()) {
-        headerLines.push(`{title: ${song.name.trim()}}`)
+    for (const { key } of METADATA_CONFIGS) {
+        const value = song.metadata?.[key]?.trim()
+        if (value) headerLines.push(`{${key === "timeSignature" ? "time" : key}: ${value}}`)
     }
 
-    for (const config of METADATA_CONFIGS) {
-        const value = song.metadata?.[config.key]?.trim()
-        if (!value) continue
-        const directive = config.key === "timeSignature" ? "time" : config.key
-        headerLines.push(`{${directive}: ${value}}`)
-    }
-
-    const body = convertToChordPro(song.content || "").trim()
-
-    if (headerLines.length > 0 && body) {
-        return `${headerLines.join("\n")}\n\n${body}\n`
-    }
-    if (headerLines.length > 0) {
-        return `${headerLines.join("\n")}\n`
-    }
-    return body ? `${body}\n` : ""
+    const parts = [headerLines.join("\n"), convertToChordPro(song.content || "").trim()].filter(Boolean)
+    return parts.length ? `${parts.join("\n\n")}\n` : ""
 }
 
 /**
- * Exports a single song as a ChordPro text file (.txt).
+ * Exports one or more songs as ChordPro text files (.txt).
  */
-export function exportSongAsChordPro(song: Song) {
+export function exportSongsAsChordPro(songs: Song[]) {
+    if (!songs.length) return
     try {
-        const chordProStr = formatSongAsChordPro(song)
-        const blob = new Blob([chordProStr], { type: "text/plain;charset=utf-8" })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.href = url
-        a.download = sanitizeFilename(song.name || "song", "txt")
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-
+        songs.forEach((song, idx) => {
+            const download = () => downloadBlob(formatSongAsChordPro(song), sanitizeFilename(song.name || "song", "txt"), "text/plain;charset=utf-8")
+            if (idx === 0) download()
+            else setTimeout(download, idx * 120)
+        })
         showToast(t("export", "success"), "success")
     } catch (err) {
-        console.error("Failed to export song as ChordPro:", err)
+        console.error("Failed to export ChordPro:", err)
         showToast(t("export", "failed"), "error")
     }
+}
+
+export function exportSongAsChordPro(song: Song) {
+    exportSongsAsChordPro([song])
 }
 
 /**
@@ -93,22 +87,8 @@ export function exportSongAsChordPro(song: Song) {
  */
 export async function exportSetlistAsJson(list: List, allSongs: Song[], options: ListShareOptions = {}) {
     try {
-        const payload = await buildListSharePayload(list, allSongs, {
-            ...options,
-            includeMedia: true,
-            allowMediaWithText: true
-        })
-        const jsonStr = JSON.stringify(payload, null, 2)
-        const blob = new Blob([jsonStr], { type: "application/json" })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.href = url
-        a.download = sanitizeFilename(`chordo_${list.name}`, "json")
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-
+        const payload = await buildListSharePayload(list, allSongs, { ...options, includeMedia: true, allowMediaWithText: true })
+        downloadBlob(JSON.stringify(payload, null, 2), sanitizeFilename(`chordo_${list.name}`, "json"), "application/json")
         showToast(t("export", "success"), "success")
     } catch (err) {
         console.error("Failed to export setlist as JSON:", err)

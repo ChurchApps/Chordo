@@ -98,6 +98,11 @@
         setActivePage("song_edit", song.id, song.name)
     }
 
+    function shareSelectedSongs() {
+        if (selectedSongIds.length === 0) return
+        setActivePopup(selectedSongIds.length === 1 ? "share_song" : "share_list", [...selectedSongIds])
+    }
+
     $effect(() => {
         if (listOpened) {
             listEditingState.onCancelSelection = () => {
@@ -113,6 +118,7 @@
     $effect(() => {
         if (!listOpened && isEditing) {
             listEditingState.onDeleteSelected = selectedSongIds.length > 0 ? removeSelectedSongs : undefined
+            listEditingState.onShareSelected = selectedSongIds.length > 0 ? shareSelectedSongs : undefined
             if (selectedSongIds.length === 1) {
                 listEditingState.onEditSelected = editSelectedSong
                 listEditingState.editActionType = "edit"
@@ -122,6 +128,7 @@
             }
         } else if (!isEditing) {
             listEditingState.onDeleteSelected = undefined
+            listEditingState.onShareSelected = undefined
             listEditingState.onEditSelected = undefined
             listEditingState.editActionType = undefined
             selectedSongIds = []

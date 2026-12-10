@@ -156,6 +156,11 @@
                         <span class="material-symbols-outlined">{listEditingState.editActionType === "rename" ? "drive_file_rename_outline" : "edit"}</span>
                     </md-icon-button>
                 {/if}
+                {#if listEditingState.onShareSelected}
+                    <md-icon-button aria-label="Share selected" onclick={() => listEditingState.onShareSelected?.()}>
+                        <span class="material-symbols-outlined">share</span>
+                    </md-icon-button>
+                {/if}
                 {#if listEditingState.onDeleteSelected}
                     <md-icon-button aria-label="Delete selected" onclick={() => listEditingState.onDeleteSelected?.()}>
                         <span class="material-symbols-outlined" style="color: var(--md-sys-color-error, #ba1a1a);">delete</span>
