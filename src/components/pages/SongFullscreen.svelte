@@ -116,10 +116,35 @@
     }
 
     let pagesPerView = $state(computePagesPerView())
-    let effectivePagesPerView = $derived(isDrawing ? 1 : Math.min(pagesPerView, Math.max(1, totalPages)))
+    let effectivePagesPerView = $derived(Math.min(pagesPerView, Math.max(1, totalPages)))
     let maxPageIndex = $derived(Math.floor(Math.max(0, totalPages - 1) / effectivePagesPerView) * effectivePagesPerView)
 
-    function snapToSpread(pageIdx: number, perView = effectivePagesPerView): number {
+    let multipageKey = $derived.by(() => {
+        const activeId = visibleSong?.id ?? null
+        const parts: string[] = []
+        for (let offset = 0; offset < effectivePagesPerView; offset++) {
+            const idx = currentPageIndex + offset
+            if (idx >= totalPages) break
+            const id = pageSongMap[idx]
+            const page = pageIndexMap[idx] ?? 0
+            parts.push(id === activeId ? `${page}` : `${id ?? "s"}:${page}`)
+        }
+        return `${effectivePagesPerView}:${parts.join(",")}`
+    })
+
+    function setDrawing(dataUrl: string) {
+        if (!visibleSong) return
+
+        if (effectivePagesPerView > 1) {
+            if (!visibleSong.drawingsMultipage) visibleSong.drawingsMultipage = {}
+            visibleSong.drawingsMultipage[multipageKey] = dataUrl
+        } else {
+            if (!visibleSong.drawings) visibleSong.drawings = []
+            visibleSong.drawings[songPageIndex] = dataUrl
+        }
+    }
+
+    function snapToPageGroup(pageIdx: number, perView = effectivePagesPerView): number {
         const clamped = Math.max(0, Math.min(pageIdx, Math.max(0, totalPages - 1)))
         return Math.floor(clamped / perView) * perView
     }
@@ -132,15 +157,15 @@
         const next = computePagesPerView()
         if (next !== pagesPerView) {
             pagesPerView = next
-            const nextEffective = isDrawing ? 1 : Math.min(next, Math.max(1, totalPages))
-            currentPageIndex = snapToSpread(currentPageIndex, nextEffective)
+            const nextEffective = Math.min(next, Math.max(1, totalPages))
+            currentPageIndex = snapToPageGroup(currentPageIndex, nextEffective)
         }
         setPositionByIndex(false)
     }
 
     function initSlider(node: HTMLElement) {
         const slotVw = 100 / effectivePagesPerView
-        node.style.transform = `translate3d(-${snapToSpread(initialSlideIndex) * slotVw}vw, 0, 0)`
+        node.style.transform = `translate3d(-${snapToPageGroup(initialSlideIndex) * slotVw}vw, 0, 0)`
     }
 
     // Gesture tracking state
@@ -241,7 +266,7 @@
         }
 
         if (targetPage !== -1) {
-            const snapped = snapToSpread(targetPage)
+            const snapped = snapToPageGroup(targetPage)
             if (snapped !== currentPageIndex) {
                 currentPageIndex = snapped
                 setPositionByIndex(true)
@@ -568,7 +593,7 @@
             clearTimeout(transitionTimer)
             transitionTimer = null
         }
-        const snappedIndex = snapToSpread(currentPageIndex)
+        const snappedIndex = snapToPageGroup(currentPageIndex)
         if (snappedIndex !== currentPageIndex) currentPageIndex = snappedIndex
         const slotWidth = window.innerWidth / effectivePagesPerView
         currentTranslate = -currentPageIndex * slotWidth
@@ -921,7 +946,7 @@
                                     aria-label={`Page ${pageIdx + 1}`}
                                     onclick={(e) => {
                                         e.stopPropagation()
-                                        const target = snapToSpread(pageIdx)
+                                        const target = snapToPageGroup(pageIdx)
                                         if (target !== currentPageIndex) {
                                             currentPageIndex = target
                                             setPositionByIndex(true)
@@ -942,7 +967,7 @@
                             aria-label={isSection ? `Section ${pageIdx + 1}` : `Page ${pageIdx + 1}`}
                             onclick={(e) => {
                                 e.stopPropagation()
-                                const target = snapToSpread(pageIdx)
+                                const target = snapToPageGroup(pageIdx)
                                 if (target !== currentPageIndex) {
                                     currentPageIndex = target
                                     setPositionByIndex(true)
@@ -1016,19 +1041,16 @@
         </div>
 
         {#if visibleSong}
-            {@const drawingData = visibleSong.drawings?.[songPageIndex]}
+            {@const isMultiPage = effectivePagesPerView > 1}
+            {@const drawingData = isMultiPage ? visibleSong.drawingsMultipage?.[multipageKey] : visibleSong.drawings?.[songPageIndex]}
             {#if isDrawing || !!drawingData}
-                {#key visibleSong.id + ":" + songPageIndex}
+                {#key isMultiPage ? `multipage:${multipageKey}` : `${visibleSong.id}:${songPageIndex}`}
                     <Draw
                         editable={isDrawing}
                         initialData={drawingData || ""}
-                        onChange={(dataUrl) => {
-                            if (!visibleSong.drawings) visibleSong.drawings = []
-                            visibleSong.drawings[songPageIndex] = dataUrl
-                        }}
+                        onChange={setDrawing}
                         onFinish={(dataUrl) => {
-                            if (!visibleSong.drawings) visibleSong.drawings = []
-                            visibleSong.drawings[songPageIndex] = dataUrl
+                            setDrawing(dataUrl)
                             storage.updateSong(visibleSong)
                             isDrawing = false
                             setPositionByIndex(false)

@@ -39,6 +39,7 @@ export class Song {
     createdAt: number
     lastTransposed?: string
     drawings: string[]
+    drawingsMultipage?: Record<string, string>
     images: string[]
     accessDays?: number
     expiresAt?: number
@@ -55,6 +56,7 @@ export class Song {
         this.createdAt = data.createdAt ?? Date.now()
         this.lastTransposed = data.lastTransposed
         this.drawings = data.drawings ?? []
+        if (data.drawingsMultipage) this.drawingsMultipage = data.drawingsMultipage
         this.images = data.images ?? []
         this.accessDays = data.accessDays ?? 0
         this.expiresAt = data.expiresAt
