@@ -51,7 +51,9 @@
         "refresh": "刷新",
         "move": "移动",
         "new": "新建",
-        "changed": "已更改"
+        "changed": "已更改",
+        "view_list": "列表",
+        "view_grid": "网格"
     },
     "pages": {
         "folder": "文件夹",

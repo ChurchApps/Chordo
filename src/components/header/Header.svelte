@@ -4,6 +4,7 @@
     import { autoScrollState, startAutoScroll } from "$lib/state/autoScroll.svelte"
     import { t } from "$lib/state/i18n.svelte"
     import { listSortState, setListSort } from "$lib/state/listSort.svelte"
+    import { listViewState, setListView } from "$lib/state/listView.svelte"
     import { getCurrentSong, goBack, isFullscreenPage, listEditingState, menuState, setActivePage, setActivePopup } from "$lib/state/menu.svelte"
     import { playbackState, togglePlayback } from "$lib/state/playback.svelte"
     import { closeSearch, openSearch, searchState } from "$lib/state/search.svelte"
@@ -274,6 +275,28 @@
                                 {/each}
                             </md-menu>
                         </div>
+                    {/if}
+
+                    {#if menuState.activePage === "list" || menuState.activePage === "all_songs"}
+                        {@const viewScope = menuState.activePage === "list" ? "list" : "songs"}
+                        {@const isGrid = listViewState[viewScope] === "grid"}
+                        <md-icon-button
+                            aria-label={isGrid ? t("common", "view_list") : t("common", "view_grid")}
+                            title={isGrid ? t("common", "view_list") : t("common", "view_grid")}
+                            onclick={() => {
+                                const nextMode = isGrid ? "list" : "grid"
+                                setListView(viewScope, nextMode)
+                                if (viewScope === "songs" && !menuState.contentId) {
+                                    if (nextMode === "grid" && songSortState.sortBy === "artist_asc") {
+                                        setSongSort("title_asc")
+                                    } else if (nextMode === "list" && songSortState.sortBy === "title_asc") {
+                                        setSongSort("artist_asc")
+                                    }
+                                }
+                            }}
+                        >
+                            <span class="material-symbols-outlined">{isGrid ? "view_list" : "grid_view"}</span>
+                        </md-icon-button>
                     {/if}
                 {/if}
 

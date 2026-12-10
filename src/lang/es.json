@@ -51,7 +51,9 @@
         "refresh": "Actualizar",
         "move": "Mover",
         "new": "Nuevo",
-        "changed": "Modificado"
+        "changed": "Modificado",
+        "view_list": "Lista",
+        "view_grid": "Cuadrícula"
     },
     "pages": {
         "folder": "Carpeta",

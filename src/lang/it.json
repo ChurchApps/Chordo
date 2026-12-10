@@ -51,7 +51,9 @@
         "refresh": "Aggiorna",
         "move": "Sposta",
         "new": "Nuovo",
-        "changed": "Modificato"
+        "changed": "Modificato",
+        "view_list": "Elenco",
+        "view_grid": "Griglia"
     },
     "pages": {
         "folder": "Cartella",

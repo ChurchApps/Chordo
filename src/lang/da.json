@@ -51,7 +51,9 @@
         "refresh": "Genopfrisk",
         "move": "Flyt",
         "new": "Ny",
-        "changed": "Ændret"
+        "changed": "Ændret",
+        "view_list": "Liste",
+        "view_grid": "Gitter"
     },
     "pages": {
         "folder": "Mappe",

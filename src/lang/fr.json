@@ -51,7 +51,9 @@
         "refresh": "Actualiser",
         "move": "Déplacer",
         "new": "Nouveau",
-        "changed": "Modifié"
+        "changed": "Modifié",
+        "view_list": "Liste",
+        "view_grid": "Grille"
     },
     "pages": {
         "folder": "Dossier",

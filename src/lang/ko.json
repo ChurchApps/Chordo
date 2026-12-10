@@ -51,7 +51,9 @@
         "refresh": "새로고침",
         "move": "이동",
         "new": "새로 만들기",
-        "changed": "변경됨"
+        "changed": "변경됨",
+        "view_list": "목록",
+        "view_grid": "그리드"
     },
     "pages": {
         "folder": "폴더",

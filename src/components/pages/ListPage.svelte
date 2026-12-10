@@ -2,6 +2,7 @@
     import { getExternalSong, getPlanAsList, integrationState } from "$lib/integrations/integrationState.svelte"
     import type { ListSongDisplayItem } from "$lib/models/List"
     import { t } from "$lib/state/i18n.svelte"
+    import { listViewState } from "$lib/state/listView.svelte"
     import { listEditingState, menuState, savedFullscreenPosition, setActivePage, setActivePopup } from "$lib/state/menu.svelte"
     import { searchListDisplayItems, searchState } from "$lib/state/search.svelte"
     import storage from "$lib/storage/StorageManager.svelte"
@@ -11,6 +12,7 @@
     import { slide } from "svelte/transition"
     import SearchResults from "../common/SearchResults.svelte"
     import Song from "../song/Song.svelte"
+    import SongGridCard from "../song/SongGridCard.svelte"
 
     onDestroy(() => {
         selection.clearTimer()
@@ -156,7 +158,15 @@
 
 <main>
     {#if filteredItems.length}
-        <md-list class="song-list scroll-list" ondragover={(e: DragEvent) => handleContainerDragOver(e, listItems.length, reorderState)} ondrop={(e: DragEvent) => handleContainerDrop(e, listItems.length, reorderState, onBatchMove)}>
+        {@const isGrid = listViewState.list === "grid"}
+        <div
+            role="list"
+            class="scroll-list"
+            class:song-list={!isGrid}
+            class:song-grid={isGrid}
+            ondragover={(e: DragEvent) => handleContainerDragOver(e, listItems.length, reorderState)}
+            ondrop={(e: DragEvent) => handleContainerDrop(e, listItems.length, reorderState, onBatchMove)}
+        >
             {#each filteredItems as { item: songItem, originalIdx }, idx ((songItem.id ?? "item") + "-" + originalIdx)}
                 {@const isGhost = reorderState.draggedIdx !== null && (reorderState.draggedIndices.length > 0 ? reorderState.draggedIndices.includes(originalIdx) : originalIdx === reorderState.draggedIdx)}
                 {@const isSelected = isEditing && selectedIndices.includes(originalIdx)}
@@ -165,63 +175,85 @@
                 <div
                     role="listitem"
                     class="song-item-wrapper"
+                    class:section-grid-item={isGrid && songItem.type === "section"}
                     class:ghost={isGhost}
                     data-reorder-idx={idx}
-                    transition:slide={{ duration: 250 }}
+                    transition:slide={{ duration: isGrid ? 0 : 250 }}
                     draggable="true"
                     ondragstart={(e) => handleImmediateDragStart(e, originalIdx)}
                     ondragover={(e) => handleItemDragOver(e, idx, reorderState)}
                     ondrop={(e) => handleItemDrop(e, idx, reorderState, onBatchMove)}
                     ondragend={onDragEnd}
                 >
-                    <md-list-item
-                        type="button"
-                        class:selected={isSelected}
-                        class:deleted-item={songItem.isDeleted}
-                        class:section-item={songItem.type === "section"}
-                        disabled={songItem.isDeleted && !isEditing}
-                        onpointerdown={(e: PointerEvent) => selection.startPress(e, originalIdx)}
-                        onpointerup={selection.endPress}
-                        onpointerleave={selection.endPress}
-                        oncontextmenu={(e: MouseEvent) => selection.handleContextMenu(e, originalIdx)}
-                        onclick={() => handleItemClick(songItem, originalIdx)}
-                    >
-                        {#if isEditing}
-                            <!-- svelte-ignore a11y_no_static_element_interactions -->
-                            <div slot="start" class="drag-handle-container" title="Drag to reorder" onpointerdown={(e) => handleImmediatePointerDragStart(e, originalIdx)}>
-                                <span class="material-symbols-outlined drag-handle">drag_handle</span>
-                            </div>
-                        {:else if songItem.type === "section"}
-                            <md-icon slot="start" class="section-icon">bookmark</md-icon>
-                        {:else if songItem.isDeleted}
-                            <md-icon slot="start" style="opacity: 0.4;">music_off</md-icon>
-                        {:else}
-                            <md-icon slot="start">music_note</md-icon>
-                        {/if}
-
-                        <div slot="headline" class="song-headline" class:deleted={songItem.isDeleted} class:section-headline={songItem.type === "section"}>
-                            {songItem.name}
-                            {#if songItem.isDeleted}
-                                <span class="deleted-tag">{t("list", "deleted")}</span>
+                    {#if isGrid && songItem.type !== "section"}
+                        {@const subtitle = [artist, key ? `${t("common", "key")}: ${key}` : ""].filter(Boolean).join(" • ")}
+                        <SongGridCard
+                            songId={songItem.id ?? null}
+                            name={songItem.name}
+                            {subtitle}
+                            targetKey={songItem.transposed}
+                            isDeleted={songItem.isDeleted}
+                            selected={isSelected}
+                            disabled={songItem.isDeleted && !isEditing}
+                            showDragHandle={isEditing}
+                            onpointerdown={(e) => selection.startPress(e, originalIdx)}
+                            onpointerup={selection.endPress}
+                            onpointerleave={selection.endPress}
+                            oncontextmenu={(e) => selection.handleContextMenu(e, originalIdx)}
+                            onclick={() => handleItemClick(songItem, originalIdx)}
+                            ondraghandlepointerdown={(e) => handleImmediatePointerDragStart(e, originalIdx)}
+                        />
+                    {:else}
+                        <md-list-item
+                            type="button"
+                            class:selected={isSelected}
+                            class:deleted-item={songItem.isDeleted}
+                            class:section-item={songItem.type === "section"}
+                            class:grid-section={isGrid && songItem.type === "section"}
+                            disabled={songItem.isDeleted && !isEditing}
+                            onpointerdown={(e: PointerEvent) => selection.startPress(e, originalIdx)}
+                            onpointerup={selection.endPress}
+                            onpointerleave={selection.endPress}
+                            oncontextmenu={(e: MouseEvent) => selection.handleContextMenu(e, originalIdx)}
+                            onclick={() => handleItemClick(songItem, originalIdx)}
+                        >
+                            {#if isEditing}
+                                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                                <div slot="start" class="drag-handle-container" title="Drag to reorder" onpointerdown={(e) => handleImmediatePointerDragStart(e, originalIdx)}>
+                                    <span class="material-symbols-outlined drag-handle">drag_handle</span>
+                                </div>
+                            {:else if songItem.type === "section"}
+                                <md-icon slot="start" class="section-icon">bookmark</md-icon>
+                            {:else if songItem.isDeleted}
+                                <md-icon slot="start" style="opacity: 0.4;">music_off</md-icon>
+                            {:else}
+                                <md-icon slot="start">music_note</md-icon>
                             {/if}
-                        </div>
 
-                        {#if !songItem.isDeleted && songItem.type !== "section" && (artist || key)}
-                            <div slot="supporting-text">
-                                {#if artist}<span class="supporting-artist">{artist}</span>{/if}
-                                {#if key}<span class="supporting-key"
-                                        >{#if artist}&nbsp;•&nbsp;{/if}{t("common", "key")}: {key}</span
-                                    >{/if}
+                            <div slot="headline" class="song-headline" class:deleted={songItem.isDeleted} class:section-headline={songItem.type === "section"}>
+                                {songItem.name}
+                                {#if songItem.isDeleted}
+                                    <span class="deleted-tag">{t("list", "deleted")}</span>
+                                {/if}
                             </div>
-                        {/if}
 
-                        {#if !isEditing && !songItem.isDeleted && songItem.type !== "section"}
-                            <md-icon slot="end" style="opacity: 0.8;">keyboard_arrow_right</md-icon>
-                        {/if}
-                    </md-list-item>
+                            {#if !songItem.isDeleted && songItem.type !== "section" && (artist || key)}
+                                <div slot="supporting-text">
+                                    {#if artist}<span class="supporting-artist">{artist}</span>{/if}
+                                    {#if key}<span class="supporting-key"
+                                            >{#if artist}&nbsp;•&nbsp;{/if}{t("common", "key")}: {key}</span
+                                        >{/if}
+                                </div>
+                            {/if}
+
+                            {#if !isEditing && !songItem.isDeleted && songItem.type !== "section"}
+                                <md-icon slot="end" style="opacity: 0.8;">keyboard_arrow_right</md-icon>
+                            {/if}
+                        </md-list-item>
+                    {/if}
                 </div>
             {/each}
-        </md-list>
+        </div>
     {:else if isSearching}
         <SearchResults />
     {:else}
@@ -393,8 +425,40 @@
         display: none;
     }
 
+    .song-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        padding: 12px 16px 88px;
+        box-sizing: border-box;
+        align-content: start;
+        flex: 1;
+        min-height: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    @media (min-width: 640px) {
+        .song-grid {
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 16px;
+        }
+    }
+
+    .section-grid-item {
+        grid-column: 1 / -1;
+    }
+
+    md-list-item.grid-section {
+        border-radius: 10px;
+        border-top: none;
+        overflow: hidden;
+    }
+
     @media print {
         .song-list,
+        .song-grid,
         .center,
         .fab-container {
             display: none !important;

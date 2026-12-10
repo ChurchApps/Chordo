@@ -51,7 +51,9 @@
         "refresh": "Oppdater",
         "move": "Flytt",
         "new": "Ny",
-        "changed": "Endret"
+        "changed": "Endret",
+        "view_list": "Liste",
+        "view_grid": "Rutenett"
     },
     "pages": {
         "folder": "Mappe",

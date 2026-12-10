@@ -51,7 +51,9 @@
         "refresh": "Refresh",
         "move": "Move",
         "new": "New",
-        "changed": "Changed"
+        "changed": "Changed",
+        "view_list": "List",
+        "view_grid": "Grid"
     },
     "pages": {
         "folder": "Folder",

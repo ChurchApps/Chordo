@@ -51,7 +51,9 @@
         "refresh": "更新",
         "move": "移動",
         "new": "新規",
-        "changed": "変更済み"
+        "changed": "変更済み",
+        "view_list": "リスト",
+        "view_grid": "グリッド"
     },
     "pages": {
         "folder": "フォルダ",

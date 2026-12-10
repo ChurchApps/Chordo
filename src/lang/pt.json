@@ -51,7 +51,9 @@
         "refresh": "Atualizar",
         "move": "Mover",
         "new": "Novo",
-        "changed": "Alterado"
+        "changed": "Alterado",
+        "view_list": "Lista",
+        "view_grid": "Grade"
     },
     "pages": {
         "folder": "Pasta",

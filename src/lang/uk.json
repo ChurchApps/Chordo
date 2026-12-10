@@ -51,7 +51,9 @@
         "refresh": "Оновити",
         "move": "Перемістити",
         "new": "Новий",
-        "changed": "Змінено"
+        "changed": "Змінено",
+        "view_list": "Список",
+        "view_grid": "Сітка"
     },
     "pages": {
         "folder": "Папка",

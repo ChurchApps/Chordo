@@ -51,7 +51,9 @@
         "refresh": "Vernieuwen",
         "move": "Verplaatsen",
         "new": "Nieuw",
-        "changed": "Gewijzigd"
+        "changed": "Gewijzigd",
+        "view_list": "Lijst",
+        "view_grid": "Raster"
     },
     "pages": {
         "folder": "Map",

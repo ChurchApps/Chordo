@@ -51,7 +51,9 @@
         "refresh": "Uppdatera",
         "move": "Flytta",
         "new": "Ny",
-        "changed": "Ändrad"
+        "changed": "Ändrad",
+        "view_list": "Lista",
+        "view_grid": "Rutnät"
     },
     "pages": {
         "folder": "Mapp",
