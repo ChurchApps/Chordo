@@ -26,7 +26,7 @@
 
     const isSong = $derived(popupState.popupId === "share_song")
     const isList = $derived(popupState.popupId === "share_list")
-    const isMultiSong = $derived(isList && popupState.targetIds.length > 0)
+    const isMultiSong = $derived(isList && popupState.targetIds.length > 1)
     const canPrint = $derived(popupState.targetIds.length === 0)
 
     const song = $derived.by(() => {
@@ -36,13 +36,14 @@
     })
 
     const selectedSongs = $derived.by((): Song[] => {
-        if (!popupState.targetIds.length) return []
+        if (!isMultiSong) return []
         return popupState.targetIds.map((id) => storage.getSongById(id)).filter((s): s is Song => Boolean(s))
     })
 
     const list = $derived.by(() => {
         if (!isList || isMultiSong) return null
-        return menuState.contentId ? storage.getListById(menuState.contentId) : null
+        const id = popupState.targetIds[0] ?? menuState.contentId
+        return id ? storage.getListById(id) : null
     })
 
     const title = $derived(isSong ? (song?.name ?? "") : (list?.name ?? ""))

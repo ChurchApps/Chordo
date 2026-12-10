@@ -98,9 +98,15 @@
         setActivePopup("move_lists", [...selectedListIds])
     }
 
+    function shareSelectedList() {
+        if (selectedListIds.length !== 1) return
+        setActivePopup("share_list", selectedListIds[0])
+    }
+
     $effect(() => {
         if (!isExternalFolder && isEditing) {
             listEditingState.onMoveSelected = selectedListIds.length > 0 ? moveSelectedLists : undefined
+            listEditingState.onShareSelected = selectedListIds.length === 1 ? shareSelectedList : undefined
             listEditingState.onDeleteSelected = selectedListIds.length > 0 ? removeSelectedLists : undefined
             listEditingState.onEditSelected = selectedListIds.length === 1 ? renameSelectedList : undefined
             listEditingState.editActionType = selectedListIds.length === 1 ? "rename" : undefined
@@ -108,6 +114,7 @@
             listEditingState.duplicateActionType = "duplicate"
         } else if (isExternalFolder && isEditing) {
             listEditingState.onMoveSelected = undefined
+            listEditingState.onShareSelected = undefined
             listEditingState.onDeleteSelected = undefined
             listEditingState.onEditSelected = undefined
             listEditingState.editActionType = undefined
@@ -115,6 +122,7 @@
             listEditingState.duplicateActionType = "import"
         } else {
             listEditingState.onMoveSelected = undefined
+            listEditingState.onShareSelected = undefined
             listEditingState.onDeleteSelected = undefined
             listEditingState.onEditSelected = undefined
             listEditingState.editActionType = undefined
