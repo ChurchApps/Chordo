@@ -1,8 +1,10 @@
 import { extractAndCleanSongMetadata, isChordLine } from "../chords/chordproConverter"
 import { extractBaseKey } from "../chords/transpose"
+import { processPdfData } from "./pdf"
 
 export interface PulledSongResult {
     content: string
+    imageUrls?: string[]
     title?: string
     artist?: string
     key?: string
@@ -61,6 +63,16 @@ export function decodeHtmlEntities(str: string): string {
         .replace(/\xa0|&nbsp;/g, " ")
 }
 
+function getRawProxyUrls(targetUrl: string): string[] {
+    return [
+        `https://corsproxy.org/?url=${encodeURIComponent(targetUrl)}`,
+        `https://cors.eu.org/${targetUrl}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+    ]
+}
+
 /**
  * Multi-layer HTTP client with CORS proxy fallback.
  */
@@ -111,27 +123,12 @@ async function fetchHtml(url: string): Promise<string> {
     }
 
     // 4. Fallback public CORS proxies (prioritized by reliability)
-    const rawProxies = [
-        `https://corsproxy.org/?url=${encodeURIComponent(targetUrl)}`,
-        `https://cors.eu.org/${targetUrl}`,
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-    ]
-
-    for (const proxyUrl of rawProxies) {
+    for (const proxyUrl of getRawProxyUrls(targetUrl)) {
         try {
             const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(6000) })
             if (res.ok) {
                 const html = await res.text()
-                if (
-                    html.trim() &&
-                    html.length > 150 &&
-                    !html.includes("Server-side requests are not allowed") &&
-                    !html.includes("Oops... Request Timeout") &&
-                    !html.includes("403 Forbidden") &&
-                    !html.includes("Access Denied")
-                ) {
+                if (html.trim() && html.length > 150 && !html.includes("Server-side requests are not allowed") && !html.includes("Oops... Request Timeout") && !html.includes("403 Forbidden") && !html.includes("Access Denied")) {
                     return html
                 }
             }
@@ -488,13 +485,134 @@ function resolveDirectTextSource(url: string): { fetchUrl: string; provider: "Go
 }
 
 /**
+ * Fetches raw binary data (e.g. PDFs or cloud files) via first-party proxy, direct fetch, or raw CORS proxies.
+ */
+async function fetchBinary(url: string): Promise<{ bytes: Uint8Array; contentType: string }> {
+    let targetUrl = url.trim()
+    if (!/^https?:\/\//i.test(targetUrl)) {
+        targetUrl = "https://" + targetUrl
+    }
+
+    const tryFetch = async (fetchUrl: string, timeoutMs: number): Promise<{ bytes: Uint8Array; contentType: string } | null> => {
+        try {
+            const res = await fetch(fetchUrl, { signal: AbortSignal.timeout(timeoutMs) })
+            if (!res.ok) return null
+            const buf = await res.arrayBuffer()
+            if (!buf.byteLength) return null
+            const bytes = new Uint8Array(buf)
+            // Ignore proxy error text responses
+            if (bytes.byteLength < 256) {
+                const preview = new TextDecoder("utf-8", { fatal: false }).decode(bytes)
+                if (preview.startsWith("Proxy error:")) return null
+            }
+            return { bytes, contentType: res.headers.get("Content-Type") || "" }
+        } catch {
+            return null
+        }
+    }
+
+    if (typeof window !== "undefined") {
+        const res = await tryFetch(`/api/proxy?url=${encodeURIComponent(targetUrl)}`, 10000)
+        if (res) return res
+    }
+
+    if (typeof window === "undefined") {
+        const res = await tryFetch(targetUrl, 8000)
+        if (res) return res
+    }
+
+    for (const proxyUrl of getRawProxyUrls(targetUrl)) {
+        const res = await tryFetch(proxyUrl, 8000)
+        if (res) return res
+    }
+
+    const directRes = await tryFetch(targetUrl, 8000)
+    if (directRes) return directRes
+
+    throw new Error("Could not fetch file. Check the URL or network connection.")
+}
+
+function isPdfBytes(bytes: Uint8Array, contentType = ""): boolean {
+    if (contentType.toLowerCase().includes("application/pdf")) return true
+    return bytes.byteLength >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d // %PDF-
+}
+
+function detectImageMime(bytes: Uint8Array, contentType = ""): string | null {
+    const ctMatch = contentType.toLowerCase().match(/image\/(png|jpeg|jpg|webp|gif|bmp|avif)/)
+    if (ctMatch) return ctMatch[1] === "jpg" ? "image/jpeg" : `image/${ctMatch[1]}`
+
+    if (bytes.byteLength >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png"
+    if (bytes.byteLength >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg"
+    if (bytes.byteLength >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return "image/gif"
+    if (bytes.byteLength >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+        return "image/webp"
+    }
+    return null
+}
+
+function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
+    let binary = ""
+    const chunkSize = 0x8000
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+    }
+    return `data:${mime};base64,${btoa(binary)}`
+}
+
+function buildPulledResult(rawText: string, fallback?: { title?: string; artist?: string; key?: string; imageUrls?: string[] }): PulledSongResult {
+    const { cleanContent, metadata } = extractAndCleanSongMetadata(rawText)
+    const key = extractBaseKey(cleanContent, metadata.key || fallback?.key)
+
+    return {
+        content: cleanContent,
+        ...(fallback?.imageUrls?.length ? { imageUrls: fallback.imageUrls } : {}),
+        title: metadata.title || fallback?.title,
+        artist: metadata.artist || fallback?.artist,
+        key,
+        tempo: metadata.tempo,
+        timeSignature: metadata.timeSignature,
+        album: metadata.album,
+        year: metadata.year,
+        copyright: metadata.copyright,
+        composer: metadata.composer
+    }
+}
+
+async function tryExtractBinaryMedia(bytes: Uint8Array, contentType = ""): Promise<PulledSongResult | null> {
+    if (isPdfBytes(bytes, contentType)) {
+        const { imageUrls, extractedText } = await processPdfData(bytes)
+        if (extractedText.trim()) return buildPulledResult(extractedText.trim(), { imageUrls })
+        if (imageUrls.length > 0) return { content: "", imageUrls }
+        throw new Error("Could not extract content from PDF.")
+    }
+
+    const imageMime = detectImageMime(bytes, contentType)
+    if (imageMime) {
+        return { content: "", imageUrls: [bytesToDataUrl(bytes, imageMime)] }
+    }
+
+    return null
+}
+
+/**
  * Universal Entry Point: Fetches any web page, runs generic extraction pipeline, cleans metadata, and converts to ChordPro.
  */
 export async function pullAndConvertUrl(url: string): Promise<PulledSongResult> {
-    // Strategy 0: Direct plain-text cloud links (Google Docs, Google Drive, Dropbox)
+    // Strategy 0: Direct cloud links (Google Docs, Google Drive, Dropbox) and direct PDF/image URLs
     const directSource = resolveDirectTextSource(url)
     if (directSource) {
-        const rawText = (await fetchHtml(directSource.fetchUrl))
+        let rawText: string
+
+        if (directSource.provider === "Google Doc") {
+            rawText = await fetchHtml(directSource.fetchUrl)
+        } else {
+            const { bytes, contentType } = await fetchBinary(directSource.fetchUrl)
+            const mediaResult = await tryExtractBinaryMedia(bytes, contentType)
+            if (mediaResult) return mediaResult
+            rawText = new TextDecoder("utf-8", { fatal: false }).decode(bytes)
+        }
+
+        rawText = rawText
             .replace(/^\uFEFF/, "")
             .replace(/\r\n/g, "\n")
             .trim()
@@ -504,92 +622,41 @@ export async function pullAndConvertUrl(url: string): Promise<PulledSongResult> 
             throw new Error(`Could not access ${directSource.provider} file. ${shareHint}`)
         }
 
-        if (rawText.startsWith("%PDF-") || rawText.startsWith("PK\x03\x04") || rawText.includes("\0")) {
-            throw new Error(`Only plain text files (.txt, .cho, .chordpro) can be imported from ${directSource.provider}.`)
+        if (rawText.startsWith("PK\x03\x04") || rawText.includes("\0")) {
+            throw new Error(`Only plain text (.txt, .cho, .chordpro), PDF, or image files can be imported from ${directSource.provider}.`)
         }
 
-        const { cleanContent, metadata } = extractAndCleanSongMetadata(rawText)
-        const key = extractBaseKey(cleanContent, metadata.key)
+        return buildPulledResult(rawText)
+    }
 
-        return {
-            content: cleanContent,
-            title: metadata.title,
-            artist: metadata.artist,
-            key,
-            tempo: metadata.tempo,
-            timeSignature: metadata.timeSignature,
-            album: metadata.album,
-            year: metadata.year,
-            copyright: metadata.copyright,
-            composer: metadata.composer
-        }
+    if (/\.(?:pdf|png|jpe?g|webp|gif|bmp|avif)(?:[?#].*)?$/i.test(url.trim())) {
+        const { bytes, contentType } = await fetchBinary(url)
+        const mediaResult = await tryExtractBinaryMedia(bytes, contentType)
+        if (mediaResult) return mediaResult
     }
 
     const html = await fetchHtml(url)
 
     // Strategy 1: JSON Store Extractor (Ultimate Guitar, etc.)
     const jsonStoreData = extractJsonStoreData(html)
-    if (jsonStoreData && jsonStoreData.rawContent && containsValidChordLines(jsonStoreData.rawContent)) {
-        const { cleanContent, metadata } = extractAndCleanSongMetadata(jsonStoreData.rawContent)
-        const key = extractBaseKey(cleanContent, metadata.key || jsonStoreData.key)
-
-        return {
-            content: cleanContent,
-            title: metadata.title || jsonStoreData.title,
-            artist: metadata.artist || jsonStoreData.artist,
-            key,
-            tempo: metadata.tempo,
-            timeSignature: metadata.timeSignature,
-            album: metadata.album,
-            year: metadata.year,
-            copyright: metadata.copyright,
-            composer: metadata.composer
-        }
+    if (jsonStoreData?.rawContent && containsValidChordLines(jsonStoreData.rawContent)) {
+        return buildPulledResult(jsonStoreData.rawContent, jsonStoreData)
     }
 
     // Strategy 2: Structured Segment Extractor (WorshipTogether, etc.)
     const structuredData = extractStructuredSegmentData(html)
-    if (structuredData && structuredData.rawContent && containsValidChordLines(structuredData.rawContent)) {
-        const { cleanContent, metadata } = extractAndCleanSongMetadata(structuredData.rawContent)
-        const key = extractBaseKey(cleanContent, metadata.key)
-
-        return {
-            content: cleanContent,
-            title: metadata.title || structuredData.title,
-            artist: metadata.artist || structuredData.artist,
-            key,
-            tempo: metadata.tempo,
-            timeSignature: metadata.timeSignature,
-            album: metadata.album,
-            year: metadata.year,
-            copyright: metadata.copyright,
-            composer: metadata.composer
-        }
+    if (structuredData?.rawContent && containsValidChordLines(structuredData.rawContent)) {
+        return buildPulledResult(structuredData.rawContent, structuredData)
     }
 
     // Strategy 3: Embedded Song File Extractor (lovsang.no CDN .txt / .chpro files)
     const txtUrlMatch = html.match(/initializeSongPage\(["'](https?:\/\/[^"']+)["']\)/i) || html.match(/(https?:\/\/[^"'\s>]+\.(?:txt|chordpro|chpro))\b/i)
-
-    if (txtUrlMatch && txtUrlMatch[1]) {
+    if (txtUrlMatch?.[1]) {
         try {
             const rawSongTxt = await fetchHtml(txtUrlMatch[1])
-            if (rawSongTxt && rawSongTxt.trim() && containsValidChordLines(rawSongTxt)) {
-                const { cleanContent, metadata } = extractAndCleanSongMetadata(rawSongTxt.trim())
+            if (rawSongTxt?.trim() && containsValidChordLines(rawSongTxt)) {
                 const { title } = extractChordsTextFromHtml(html)
-                const key = extractBaseKey(cleanContent, metadata.key)
-
-                return {
-                    content: cleanContent,
-                    title: metadata.title || title,
-                    artist: metadata.artist,
-                    key,
-                    tempo: metadata.tempo,
-                    timeSignature: metadata.timeSignature,
-                    album: metadata.album,
-                    year: metadata.year,
-                    copyright: metadata.copyright,
-                    composer: metadata.composer
-                }
+                return buildPulledResult(rawSongTxt.trim(), { title })
             }
         } catch {
             // Fallthrough to DOM extraction if file fetch fails
@@ -598,24 +665,9 @@ export async function pullAndConvertUrl(url: string): Promise<PulledSongResult> 
 
     // Strategy 4: High-density DOM / HTML Extractor (PNW Chords, Chordie, WordPress tab sites, etc.)
     const { rawText, title } = extractChordsTextFromHtml(html)
-
     if (!rawText || !containsValidChordLines(rawText)) {
         throw new Error("No chords or lyrics text found on page.")
     }
 
-    const { cleanContent, metadata } = extractAndCleanSongMetadata(rawText)
-    const key = extractBaseKey(cleanContent, metadata.key)
-
-    return {
-        content: cleanContent,
-        title: metadata.title || title,
-        artist: metadata.artist,
-        key,
-        tempo: metadata.tempo,
-        timeSignature: metadata.timeSignature,
-        album: metadata.album,
-        year: metadata.year,
-        copyright: metadata.copyright,
-        composer: metadata.composer
-    }
+    return buildPulledResult(rawText, { title })
 }

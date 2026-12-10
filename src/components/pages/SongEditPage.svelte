@@ -149,8 +149,15 @@
 
         try {
             const result = await pullAndConvertUrl(targetUrl)
-            contentEditorRef?.pushContent(result.content)
-            song.content = result.content
+            if (result.imageUrls?.length) {
+                for (const imgUrl of result.imageUrls) {
+                    await song.addImage(imgUrl)
+                }
+            }
+            if (result.content) {
+                contentEditorRef?.pushContent(result.content)
+                song.content = result.content
+            }
             song.url = targetUrl
 
             if (result.title && (!song.name || song.name === "Untitled")) {
