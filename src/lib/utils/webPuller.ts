@@ -442,9 +442,47 @@ function containsValidChordLines(text: string): boolean {
 }
 
 /**
+ * Extracts the document ID from a Google Docs URL (excluding /d/e/ published URLs, which are handled as normal HTML).
+ */
+export function extractGoogleDocId(url: string): string | null {
+    const match = url.match(/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/(?!e\/)([a-zA-Z0-9_-]+)/i)
+    return match ? match[1] : null
+}
+
+/**
  * Universal Entry Point: Fetches any web page, runs generic extraction pipeline, cleans metadata, and converts to ChordPro.
  */
 export async function pullAndConvertUrl(url: string): Promise<PulledSongResult> {
+    // Strategy 0: Google Docs URL -> export as plain text
+    const googleDocId = extractGoogleDocId(url)
+    if (googleDocId) {
+        const exportUrl = `https://docs.google.com/document/d/${googleDocId}/export?format=txt`
+        const rawText = (await fetchHtml(exportUrl))
+            .replace(/^\uFEFF/, "")
+            .replace(/\r\n/g, "\n")
+            .trim()
+
+        if (!rawText || /^\s*<(?:!doctype\s+html|html)\b/i.test(rawText)) {
+            throw new Error("Could not access Google Doc. Make sure it is shared as 'Anyone with the link can view'.")
+        }
+
+        const { cleanContent, metadata } = extractAndCleanSongMetadata(rawText)
+        const key = extractBaseKey(cleanContent, metadata.key)
+
+        return {
+            content: cleanContent,
+            title: metadata.title,
+            artist: metadata.artist,
+            key,
+            tempo: metadata.tempo,
+            timeSignature: metadata.timeSignature,
+            album: metadata.album,
+            year: metadata.year,
+            copyright: metadata.copyright,
+            composer: metadata.composer
+        }
+    }
+
     const html = await fetchHtml(url)
 
     // Strategy 1: JSON Store Extractor (Ultimate Guitar, etc.)
