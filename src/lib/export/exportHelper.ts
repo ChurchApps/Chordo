@@ -1,12 +1,13 @@
 import { convertToChordPro } from "$lib/chords/chordproConverter"
 import { METADATA_CONFIGS } from "$lib/chords/metadata"
 import type { List } from "$lib/models/List"
-import type { Song } from "$lib/models/Song"
+import { Songs, type Song } from "$lib/models/Song"
 import { setSharePayload } from "$lib/share/share.svelte"
 import { buildListSharePayload, buildSongSharePayload, parseSharePayload, type ListShareOptions, type SharePayload, type SongShareOptions } from "$lib/share/shareCodec"
 import { t } from "$lib/state/i18n.svelte"
 import { setActivePage } from "$lib/state/menu.svelte"
 import { showToast } from "$lib/state/toast.svelte"
+import storage from "$lib/storage/StorageManager.svelte"
 import { sanitizeFilename } from "$lib/utils/common"
 
 function downloadBlob(content: string, filename: string, type: string) {
@@ -152,3 +153,48 @@ export async function importChordoFile(file: File): Promise<boolean> {
 }
 
 export const importSetlistFile = importChordoFile
+
+/**
+ * Imports multiple Chordo JSON song files directly into storage.
+ */
+export async function importChordoFiles(files: File[], targetListId: string | null = null): Promise<number> {
+    let importedCount = 0
+
+    for (const file of files) {
+        try {
+            const payload = parseChordoJson(await file.text())
+            if (payload?.type !== "song") continue
+
+            const { images, metadata, drawings, ...rest } = payload.song
+            const existing = storage.songs.find((s) => s.name.trim().toLowerCase() === rest.name.trim().toLowerCase())
+            if (existing) showToast(t("new", "song_exists").replace("{name}", existing.name), "warning")
+
+            const song = Songs.create(
+                { ...rest, metadata: metadata ? { ...metadata } : {}, drawings: Array.isArray(drawings) ? [...drawings] : [] },
+                targetListId
+            )
+
+            if (images?.length) {
+                for (const img of images) {
+                    if (typeof img !== "string" || !img.trim()) continue
+                    if (img.startsWith("data:")) await song.addImage(img)
+                    else song.images.push(img)
+                }
+                storage.updateSong(song)
+            }
+
+            importedCount++
+        } catch (err) {
+            console.error("Error importing JSON file:", file.name, err)
+        }
+    }
+
+    if (importedCount > 0) {
+        const label = importedCount === 1 ? t("pages", "song") || "song" : t("search", "category_songs") || "songs"
+        showToast(`${importedCount} ${label} ${t("common", "import").toLowerCase()}`, "success")
+    } else {
+        showToast(t("settings", "import_invalid"), "error")
+    }
+
+    return importedCount
+}
