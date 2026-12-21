@@ -28,6 +28,12 @@
     // --- State & Derived State ---
     const listId = $derived(menuState.previousPages.find((a) => a.activePage === "list")?.contentId)
     const list = $derived(listId ? storage.getListById(listId, storage.lists) || getPlanAsList(listId) : null)
+    const songsById = $derived(new Map(storage.songs.map((s) => [s.id, s])))
+
+    function resolveSong(id: string | null | undefined) {
+        if (!id) return null
+        return songsById.get(id) ?? getExternalSong(id) ?? null
+    }
 
     const slides = $derived.by<FullscreenSlide[]>(() => {
         if (!list) {
@@ -740,6 +746,7 @@
             resizeObserver.observe(sliderEl)
         }
 
+        cancelUpdatePageCount()
         updatePageCount()
         setPositionByIndex(false)
 
@@ -785,7 +792,7 @@
                     <md-menu id="fullscreen-song-list-menu" anchor="fullscreen-song-list-btn" open={songListMenuOpen} onclosed={() => (songListMenuOpen = false)} class="song-list-menu" quick>
                         {#each slides as item, idx}
                             {#if item.type === "song"}
-                                {@const song = storage.getSongById(item.songItem.id ?? null, storage.songs) || getExternalSong(item.songItem.id ?? null)}
+                                {@const song = resolveSong(item.songItem.id)}
                                 {@const isCurrent = currentSlideIndex === idx}
                                 <md-menu-item selected={isCurrent} class:selected={isCurrent} onclick={() => goToSong(item.originalIndex)}>
                                     <span class="material-symbols-outlined" slot="start" style="font-size: 20px; opacity: 0.7;">music_note</span>
@@ -1014,7 +1021,7 @@
             {#each slides as slideItem, i}
                 {#if slideItem.type === "song"}
                     {@const songId = slideItem.songItem?.id ?? null}
-                    {@const song = storage.getSongById(songId, storage.songs) || getExternalSong(songId)}
+                    {@const song = resolveSong(songId)}
                     {@const targetKey = slideItem.songItem?.transposed || song?.lastTransposed}
                     {@const hasMedia = !!song?.images.length}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { createRafScheduler } from "$lib/utils/common"
+    import { getPaginationCacheKey, restoreCachedPages, setCachedPages } from "$lib/utils/paginationCache"
     import { isVirtualKeyboardOpen } from "$lib/utils/viewport"
     import { onMount } from "svelte"
 
@@ -54,6 +55,19 @@
 
             const nodes = Array.from(sourceEl.childNodes)
             if (nodes.length === 0) return
+
+            // Check pagination cache (keyed by rendered source HTML + layout parameters + container size)
+            const containerWidth = containerEl.clientWidth
+            const containerHeight = containerEl.clientHeight
+            const canUseCache = Math.round(containerWidth) > 0
+            const cacheKey = canUseCache
+                ? getPaginationCacheKey(containerWidth, containerHeight, padding, fontScale, headerText, pageIndex, sourceEl.innerHTML)
+                : ""
+
+            if (canUseCache && restoreCachedPages(cacheKey, pagesContainerEl)) {
+                onPaginate?.()
+                return
+            }
 
             // Clear previously generated pages
             pagesContainerEl.innerHTML = ""
@@ -254,6 +268,10 @@
                     pagesContainerEl.innerHTML = ""
                     pagesContainerEl.appendChild(requested.cloneNode(true) as HTMLElement)
                 }
+            }
+
+            if (canUseCache) {
+                setCachedPages(cacheKey, pagesContainerEl)
             }
 
             onPaginate?.()
