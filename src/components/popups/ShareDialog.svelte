@@ -373,7 +373,9 @@
         display: flex;
         flex-direction: column;
         gap: 18px;
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         max-width: 480px;
         color: var(--md-sys-color-on-surface, #1d1b20);
     }

@@ -3,6 +3,7 @@
     import { extractSharePayloadFromUrl, resolveSharePayload } from "$lib/share/share"
     import { setSharePayload } from "$lib/share/share.svelte"
     import { menuState, setActivePage } from "$lib/state/menu.svelte"
+    import { getTheme, SUPPORTED_THEMES } from "$lib/state/theme.svelte"
     import { initDocumentTitle } from "$lib/state/title.svelte"
     import { showToast } from "$lib/state/toast.svelte"
     import storage from "$lib/storage/StorageManager.svelte"
@@ -31,6 +32,13 @@
     import Popup from "./components/popups/Popup.svelte"
 
     initDocumentTitle()
+
+    $effect(() => {
+        const meta = document.querySelector('meta[name="theme-color"]')
+        if (!meta) return
+        const color = menuState.activePage === "landing" ? "#140d09" : SUPPORTED_THEMES.find((t) => t.id === getTheme())?.background
+        if (color) meta.setAttribute("content", color)
+    })
 
     async function handleIncomingShare() {
         if (typeof window === "undefined") return

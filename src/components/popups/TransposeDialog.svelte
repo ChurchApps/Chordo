@@ -151,15 +151,22 @@
         flex-direction: column;
         gap: 20px;
         padding-top: 10px;
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
         max-width: 380px;
+        box-sizing: border-box;
     }
 
     .stepper-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .stepper-row md-filled-tonal-button {
+        flex-shrink: 0;
     }
 
     .current-key-display {
@@ -167,7 +174,8 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-width: 90px;
+        flex: 1;
+        min-width: 0;
     }
 
     .key-label {

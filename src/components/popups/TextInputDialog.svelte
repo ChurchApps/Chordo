@@ -244,7 +244,9 @@
         display: flex;
         flex-direction: column;
         padding-top: 12px;
-        min-width: 320px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         max-width: 500px;
     }
     md-outlined-text-field {

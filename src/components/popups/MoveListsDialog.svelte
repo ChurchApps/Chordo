@@ -94,7 +94,9 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         max-height: 350px;
         overflow-y: auto;
     }
