@@ -26,7 +26,14 @@
     })
 </script>
 
-<BaseDialog open icon="library_music" title={`Chordo: ${t("about", "tagline")}`} onclose={closeDialog}>
+<BaseDialog open onclose={closeDialog}>
+    {#snippet headline()}
+        <div class="about-headline">
+            <img src="/icons/icon.svg" alt="Chordo logo" class="about-logo" />
+            <span>Chordo</span>
+        </div>
+    {/snippet}
+
     <div class="about-content">
         <p class="about-version">{t("about", "version")} {appVersion}</p>
         <p class="about-desc">
@@ -69,12 +76,28 @@
 </BaseDialog>
 
 <style>
+    .about-headline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+    }
+
+    .about-logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        display: block;
+    }
+
     .about-content {
         display: flex;
         flex-direction: column;
         gap: 14px;
         color: var(--md-sys-color-on-surface, #1d1b20);
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 
     .about-version {

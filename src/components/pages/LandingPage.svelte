@@ -36,6 +36,15 @@
     ] as const
 
     let scrollY = $state(0)
+    let darkLoaded = $state(false)
+    let lightLoaded = $state(false)
+    let darkImg: HTMLImageElement | undefined
+    let lightImg: HTMLImageElement | undefined
+
+    $effect(() => {
+        if (darkImg?.complete && darkImg.naturalWidth > 0) darkLoaded = true
+        if (lightImg?.complete && lightImg.naturalWidth > 0) lightLoaded = true
+    })
 
     function handleScroll(e: Event) {
         const target = e.currentTarget as HTMLElement
@@ -100,15 +109,21 @@
 
             <div class="hero-sheets" aria-hidden="true">
                 <img
+                    bind:this={darkImg}
+                    onload={() => (darkLoaded = true)}
                     src="/images/chord_sheet_black.webp"
                     alt=""
                     class="sheet-card sheet-dark"
+                    class:loaded={darkLoaded}
                     style="transform: translate3d(0, {Math.min(scrollY, 800) * 0.04}px, 0) rotate({6 - Math.min(scrollY, 800) * 0.01}deg);"
                 />
                 <img
+                    bind:this={lightImg}
+                    onload={() => (lightLoaded = true)}
                     src="/images/chord_sheet_white.webp"
                     alt=""
                     class="sheet-card sheet-light"
+                    class:loaded={lightLoaded}
                     style="transform: translate3d(0, {Math.min(scrollY, 800) * -0.04}px, 0) rotate({-4 + Math.min(scrollY, 800) * 0.01}deg);"
                 />
             </div>
@@ -232,6 +247,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
         width: 100%;
         min-height: clamp(560px, 82vh, 840px);
         padding: 120px 24px 110px;
@@ -300,13 +316,22 @@
         position: absolute;
         width: 260px;
         height: auto;
+        padding: 3px;
+        box-sizing: border-box;
         border-radius: 10px;
-        border: 3px solid #e5b364;
+        border: none;
+        background: linear-gradient(135deg, #f5d38e 0%, #c88939 50%, #6f3b14 100%);
         box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
         display: block;
+        opacity: 0;
+        transition: opacity 0.55s ease;
         -webkit-mask-image: linear-gradient(to bottom, #000000 68%, transparent 100%);
         mask-image: linear-gradient(to bottom, #000000 68%, transparent 100%);
         transform-origin: bottom center;
+    }
+
+    .sheet-card.loaded {
+        opacity: 1;
     }
 
     .sheet-dark {
@@ -853,7 +878,7 @@
 
     @media (max-width: 600px) {
         .hero-band {
-            padding: 48px 16px 56px;
+            padding: 64px 16px 56px;
         }
 
         .hero-sheets {

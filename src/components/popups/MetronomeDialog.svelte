@@ -160,7 +160,9 @@
         flex-direction: column;
         gap: 16px;
         padding-top: 6px;
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         max-width: 380px;
     }
 

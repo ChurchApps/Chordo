@@ -522,7 +522,9 @@
         flex-direction: column;
         gap: 16px;
         color: var(--md-sys-color-on-surface, #1d1b20);
-        min-width: 280px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 
     .integrations-list {
