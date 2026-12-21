@@ -600,3 +600,67 @@
         0 0 0 1px rgba(229, 179, 100, 0.15),
         0 8px 30px rgba(0, 0, 0, 0.5);
 }
+
+/* Espresso Theme (Deep roasted dark espresso with warm amber gradients) */
+[data-theme="espresso"] {
+    --md-ref-typeface-brand: "Open Sans", system-ui, sans-serif;
+    --md-ref-typeface-plain: "Open Sans", system-ui, sans-serif;
+    --md-icon-font: "Material Symbols Outlined";
+
+    --md-sys-color-primary-background: #0f0906;
+
+    --md-sys-color-primary: #f0b36a;
+    --md-sys-color-on-primary: #261306;
+    --md-sys-color-primary-container: #1c120c;
+    --md-sys-color-on-primary-container: #f8f0e7;
+
+    --md-icon-button-icon-color: #f6e7d4;
+
+    --md-sys-color-secondary: #d4944a;
+    --md-sys-color-on-secondary: #221105;
+    --md-sys-color-secondary-container: #2b1a10;
+    --md-sys-color-on-secondary-container: #fce5c7;
+
+    --md-sys-color-surface: #18100b;
+    --md-sys-color-on-surface: #f6ede4;
+    --md-sys-color-surface-variant: #25170f;
+    --md-sys-color-on-surface-variant: #d9c3ac;
+    --md-sys-color-surface-container-low: #120b07;
+    --md-sys-color-surface-container: #1c120c;
+    --md-sys-color-surface-container-high: #261810;
+    --md-sys-color-surface-container-highest: #312015;
+
+    --md-sys-color-outline: #7c522c;
+    --md-sys-color-outline-variant: rgba(255, 255, 255, 0.11);
+
+    --md-sys-color-tertiary: #e0a761;
+    --md-sys-color-on-tertiary: #241205;
+    --md-sys-color-tertiary-container: #382214;
+    --md-sys-color-on-tertiary-container: #faead3;
+
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-scrim: #000000;
+
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+}
+
+[data-theme="espresso"] .top-app-bar {
+    background: linear-gradient(90deg, #0f0906 0%, #24150d 35%, #341f13 50%, #24150d 65%, #0f0906 100%) !important;
+    border-bottom: 1px solid rgba(240, 179, 106, 0.14);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="espresso"] .app-layout {
+    background:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(240, 179, 106, 0.12) 0%, transparent 65%),
+        linear-gradient(180deg, #120b07 0%, #1c120c 50%, #0f0906 100%) !important;
+}
+
+[data-theme="espresso"] main {
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 10px 32px rgba(0, 0, 0, 0.55);
+}
