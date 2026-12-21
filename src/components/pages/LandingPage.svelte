@@ -63,7 +63,7 @@
         <div class="hero-inner">
             <header class="hero-section">
                 <div class="hero-brand">
-                    <img src="/icons/icon.svg" alt="Chordo logo" class="hero-logo-img" />
+                    <img src="/icons/logo.png" alt="Chordo logo" class="hero-logo-img" />
                     <h1 class="hero-title">Chordo</h1>
                 </div>
 
@@ -171,7 +171,7 @@
         <div class="footer-inner">
             <div class="banner-card footer-cta">
                 <div class="banner-left">
-                    <img src="/icons/icon.svg" alt="Chordo logo" class="footer-logo-img" />
+                    <img src="/icons/logo.png" alt="Chordo logo" class="footer-logo-img" />
                     <div class="banner-content">
                         <h3>Chordo</h3>
                         <p>{t("landing", "tagline")}</p>
