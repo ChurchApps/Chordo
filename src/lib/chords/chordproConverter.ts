@@ -160,6 +160,12 @@ export function extractAndCleanSongMetadata(text: string, options: ConvertOption
  */
 export function convertToChordPro(text: string, options: ConvertOptions = {}): string {
     const rawBlocks = text.split(/(?:\r?\n){2,}/)
+    const hasAnyHeader = rawBlocks.some((block) => {
+        const trimmed = block.trim()
+        if (!trimmed) return false
+        const firstLine = trimmed.split(/\r?\n/)[0].trim()
+        return Boolean(matchSectionHeader(firstLine) || (firstLine.startsWith("{") && firstLine.endsWith("}")))
+    })
     let verseIndex = 0
 
     return rawBlocks
@@ -176,7 +182,7 @@ export function convertToChordPro(text: string, options: ConvertOptions = {}): s
             }
 
             const hasHeader = header || (firstLine.startsWith("{") && firstLine.endsWith("}"))
-            const content = !hasHeader && rawBlocks.length > 1 ? `{c: Verse ${++verseIndex}}\n` + trimmed : trimmed
+            const content = !hasAnyHeader && !hasHeader && rawBlocks.length > 1 ? `{c: Verse ${++verseIndex}}\n` + trimmed : trimmed
 
             return convertBlockToChordPro(content, options)
         })
