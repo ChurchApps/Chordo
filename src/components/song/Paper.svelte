@@ -1,6 +1,6 @@
 <script lang="ts">
     import { createRafScheduler } from "$lib/utils/common"
-    import { getPaginationCacheKey, restoreCachedPages, setCachedPages } from "$lib/utils/paginationCache"
+    import { getPaginationCacheKey, restoreCachedPages, setCachedPages } from "$lib/caching/paginationCache"
     import { isVirtualKeyboardOpen } from "$lib/utils/viewport"
     import { onMount } from "svelte"
 
