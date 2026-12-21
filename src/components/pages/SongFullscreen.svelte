@@ -154,6 +154,7 @@
             pagesPerView = next
             const nextEffective = Math.min(next, Math.max(1, totalPages))
             currentPageIndex = snapToPageGroup(currentPageIndex, nextEffective)
+            updatePageCount()
         }
         setPositionByIndex(false)
     }
@@ -177,6 +178,8 @@
     let pageSongMap = $state<Array<string | null>>([])
     let pageIndexMap = $state<number[]>([])
     let pageSongIndexMap = $state<number[]>([])
+    let pageIsBlankMap = $state<boolean[]>([])
+    let slidePaddingCounts = $state<number[]>([])
 
     let lastActiveOriginalIndex: number | null = null
     let lastActivePageInSong = 0
@@ -347,6 +350,12 @@
         const newPageSongMap: Array<string | null> = []
         const newPageIndexMap: number[] = []
         const newPageSongIndexMap: number[] = []
+        const newPageIsBlankMap: boolean[] = []
+        const newSlidePaddingCounts: number[] = []
+
+        const slidePageCounts = slideEls.map((el) => el.querySelectorAll<HTMLElement>(".paper-page").length)
+        const rawTotalPages = slidePageCounts.reduce((sum, count) => sum + (count > 0 ? count : 1), 0)
+        const perView = Math.min(pagesPerView, Math.max(1, rawTotalPages))
 
         let hasAnyPaperPage = false
         slideEls.forEach((slideEl, slideIndex) => {
@@ -354,19 +363,18 @@
             const songId = slideItem?.type === "song" ? (slideItem.songItem.id ?? null) : null
             const originalIndex = slideItem?.originalIndex ?? slideIndex
 
-            const paperPages = Array.from(slideEl.querySelectorAll<HTMLElement>(".paper-page"))
-            if (paperPages.length > 0) {
-                hasAnyPaperPage = true
-                paperPages.forEach((_, pageInSong) => {
-                    newPageSongMap.push(songId)
-                    newPageIndexMap.push(pageInSong)
-                    newPageSongIndexMap.push(originalIndex)
-                })
-            } else {
-                // Placeholder or section slide: counts as 1 slot in the carousel
+            const paperCount = slidePageCounts[slideIndex]
+            const effectiveCount = Math.max(1, paperCount)
+            if (paperCount > 0) hasAnyPaperPage = true
+
+            const paddingCount = perView > 1 ? (perView - (effectiveCount % perView)) % perView : 0
+            newSlidePaddingCounts.push(paddingCount)
+
+            for (let pageInSong = 0; pageInSong < effectiveCount + paddingCount; pageInSong++) {
                 newPageSongMap.push(songId)
-                newPageIndexMap.push(0)
+                newPageIndexMap.push(pageInSong)
                 newPageSongIndexMap.push(originalIndex)
+                newPageIsBlankMap.push(pageInSong >= effectiveCount)
             }
         })
 
@@ -380,14 +388,20 @@
             pageSongMap.length !== newPageSongMap.length ||
             pageIndexMap.length !== newPageIndexMap.length ||
             pageSongIndexMap.length !== newPageSongIndexMap.length ||
+            pageIsBlankMap.length !== newPageIsBlankMap.length ||
+            slidePaddingCounts.length !== newSlidePaddingCounts.length ||
             newPageSongMap.some((v, idx) => v !== pageSongMap[idx]) ||
             newPageIndexMap.some((v, idx) => v !== pageIndexMap[idx]) ||
-            newPageSongIndexMap.some((v, idx) => v !== pageSongIndexMap[idx])
+            newPageSongIndexMap.some((v, idx) => v !== pageSongIndexMap[idx]) ||
+            newPageIsBlankMap.some((v, idx) => v !== pageIsBlankMap[idx]) ||
+            newSlidePaddingCounts.some((v, idx) => v !== slidePaddingCounts[idx])
 
         if (hasMappingChanged) {
             pageSongMap = newPageSongMap
             pageIndexMap = newPageIndexMap
             pageSongIndexMap = newPageSongIndexMap
+            pageIsBlankMap = newPageIsBlankMap
+            slidePaddingCounts = newSlidePaddingCounts
             totalPages = pageSongMap.length || slides.length || 1
         }
 
@@ -399,7 +413,7 @@
             if (currentSongIndexInList !== null) {
                 const matchingPages: number[] = []
                 for (let i = 0; i < pageSongIndexMap.length; i++) {
-                    if (pageSongIndexMap[i] === currentSongIndexInList) {
+                    if (pageSongIndexMap[i] === currentSongIndexInList && !pageIsBlankMap[i]) {
                         matchingPages.push(i)
                     }
                 }
@@ -412,7 +426,7 @@
             if (targetPage === -1 && currentSongId !== null) {
                 const matchingPages: number[] = []
                 for (let i = 0; i < pageSongMap.length; i++) {
-                    if (pageSongMap[i] === currentSongId) {
+                    if (pageSongMap[i] === currentSongId && !pageIsBlankMap[i]) {
                         matchingPages.push(i)
                     }
                 }
@@ -905,6 +919,7 @@
                 let currentGroup: { key: string | number; pages: number[]; isCurrentSong: boolean } | null = null
 
                 for (let i = 0; i < totalPages; i++) {
+                    if (pageIsBlankMap[i]) continue
                     const songId = pageSongMap[i]
                     const songOrigIdx = pageSongIndexMap[i]
                     const groupKey = songId ?? `idx_${songOrigIdx ?? i}`
@@ -993,6 +1008,7 @@
             onpointerup={pointerUp}
             onpointercancel={pointerUp}
             onlostpointercapture={pointerUp}
+            ondragstart={(e) => e.preventDefault()}
             style:touch-action="none"
         >
             {#each slides as slideItem, i}
@@ -1011,10 +1027,13 @@
                         <Paper padding={hasMedia ? 0 : 10} background={paperBg} headerText={song?.name ?? ""} {fontScale} {chordColor} onPaginate={() => scheduleUpdatePageCount(false)}>
                             <ChordPro {songId} {targetKey} numColumns={2} hideChords={fullscreenState.lyricsOnly} showMeta />
                         </Paper>
+                        {#each { length: slidePaddingCounts[i] ?? 0 } as _}
+                            <div class="blank-page-slot" aria-hidden="true"></div>
+                        {/each}
                     </div>
                 {:else if slideItem.type === "section"}
                     {@const customBg = storage.settings.paperOptions?.background || "white"}
-                    <div class="slide">
+                    <div class="slide section-slide" style="--slide-slots: {1 + (slidePaddingCounts[i] ?? 0)};">
                         <Paper padding={16} background={customBg} headerText="" onPaginate={() => scheduleUpdatePageCount(false)}>
                             <div class="fullscreen-section-container">
                                 <div class="fullscreen-section-badge">
@@ -1261,6 +1280,13 @@
         display: flex;
         height: 100%;
         will-change: transform;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .slider-viewport :global(img) {
+        -webkit-user-drag: none;
+        pointer-events: none;
     }
 
     .slide {
@@ -1319,6 +1345,18 @@
         box-sizing: border-box !important;
         /* box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important; */
         border-radius: 2px !important;
+    }
+
+    .slide.section-slide {
+        width: calc(var(--slide-slots, 1) * (100vw / var(--pages-per-view, 1)));
+        justify-content: center;
+    }
+
+    .blank-page-slot {
+        width: calc(100vw / var(--pages-per-view, 1));
+        height: 100%;
+        flex-shrink: 0;
+        box-sizing: border-box;
     }
 
     .actions {
