@@ -1,5 +1,6 @@
+import { isChordToken, isRepeatToken, matchSectionHeader } from "./chordproParser"
 import { METADATA_ALIAS_MAP, type SongMetadata } from "./metadata"
-import { matchSectionHeader, isChordToken, isRepeatToken } from "./chordproParser"
+import { isNashvilleChordToken } from "./transpose"
 
 /**
  * Checks if a line is a guitar tab staff (e.g. "E |---0-5-2---|")
@@ -31,7 +32,7 @@ export function isChordLine(line: string): boolean {
         if (token === "." || token === "|" || token === "/" || token === "%" || token === "-") continue
 
         totalNonPunctuation++
-        if (isChordToken(token)) {
+        if (isChordToken(token) || isNashvilleChordToken(token)) {
             validChords++
         }
     }
@@ -155,15 +156,78 @@ export function extractAndCleanSongMetadata(text: string, options: ConvertOption
     }
 }
 
+function isChordOnlyBlock(block: string): boolean {
+    const lines = block
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+    if (lines.length === 0) return false
+
+    return lines.every((line) => {
+        if (isChordLine(line) || isGuitarTabLine(line)) return true
+        if (line.includes("[") && line.includes("]")) {
+            const withoutChords = line.replace(/\[[^\]]*\]/g, "").replace(/[\s|.\-–—/•·,%()x\d]+/gi, "")
+            return withoutChords.length === 0
+        }
+        return false
+    })
+}
+
+function normalizeLyricsForMatch(block: string): string {
+    return block
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !isChordLine(l) && !isGuitarTabLine(l))
+        .map((l) => l.replace(/\[[^\]]*\]/g, " "))
+        .join(" ")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]+/gu, "")
+        .replace(/\s+/g, " ")
+        .trim()
+}
+
+function areLyricsSimilar(a: string, b: string): boolean {
+    if (!a || !b) return false
+    if (a === b) return true
+    const wordsA = new Set(a.split(" "))
+    const wordsB = new Set(b.split(" "))
+    let intersection = 0
+    for (const w of wordsA) {
+        if (wordsB.has(w)) intersection++
+    }
+    const union = wordsA.size + wordsB.size - intersection
+    return union > 0 && intersection / union >= 0.75
+}
+
 /**
  * Converts formatted text input (lyrics with chord lines above them) into standard ChordPro format.
  */
 export function convertToChordPro(text: string, options: ConvertOptions = {}): string {
-    const rawBlocks = text.split(/(?:\r?\n){2,}/)
+    const rawBlocks = text.split(/(?:\r?\n){2,}/).filter((b) => b.trim())
+    const hasAnyHeader = rawBlocks.some((block) => {
+        const firstLine = block.trim().split(/\r?\n/)[0].trim()
+        return Boolean(matchSectionHeader(firstLine) || (firstLine.startsWith("{") && firstLine.endsWith("}")))
+    })
+
+    const chorusIndices = new Set<number>()
+    if (!hasAnyHeader && rawBlocks.length > 1) {
+        const normalized = rawBlocks.map((block) => (isChordOnlyBlock(block) ? "" : normalizeLyricsForMatch(block)))
+        for (let i = 0; i < normalized.length; i++) {
+            if (!normalized[i]) continue
+            for (let j = i + 1; j < normalized.length; j++) {
+                if (!normalized[j]) continue
+                if (areLyricsSimilar(normalized[i], normalized[j])) {
+                    chorusIndices.add(i)
+                    chorusIndices.add(j)
+                }
+            }
+        }
+    }
+
     let verseIndex = 0
 
     return rawBlocks
-        .map((block) => {
+        .map((block, index) => {
             const trimmed = block.trim()
             if (!trimmed) return ""
 
@@ -176,7 +240,24 @@ export function convertToChordPro(text: string, options: ConvertOptions = {}): s
             }
 
             const hasHeader = header || (firstLine.startsWith("{") && firstLine.endsWith("}"))
-            const content = !hasHeader && rawBlocks.length > 1 ? `{c: Verse ${++verseIndex}}\n` + trimmed : trimmed
+            let content = trimmed
+            if (!hasAnyHeader && !hasHeader && rawBlocks.length > 1) {
+                let label: string
+                if (isChordOnlyBlock(trimmed)) {
+                    if (index === 0) {
+                        label = "Intro"
+                    } else if (index === rawBlocks.length - 1) {
+                        label = "Outro"
+                    } else {
+                        label = "Break"
+                    }
+                } else if (chorusIndices.has(index)) {
+                    label = "Chorus"
+                } else {
+                    label = `Verse ${++verseIndex}`
+                }
+                content = `{c: ${label}}\n` + trimmed
+            }
 
             return convertBlockToChordPro(content, options)
         })
@@ -276,7 +357,7 @@ function mergeChordAndLyricLines(chordLine: string, lyricLine: string, options: 
 
     while ((match = chordRegex.exec(normChordLine)) !== null) {
         const rawToken = match[0]
-        if (isChordToken(rawToken)) {
+        if (isChordToken(rawToken) || isNashvilleChordToken(rawToken)) {
             let formattedChord = rawToken
             if (options.convertScandinavianChords && formattedChord.startsWith("H")) {
                 formattedChord = "B" + formattedChord.slice(1)
@@ -358,7 +439,7 @@ export function formatStandaloneChordLine(chordLine: string, options: ConvertOpt
     const tokens = trimmed.split(/\s+/)
     return tokens
         .map((t) => {
-            if (isChordToken(t)) {
+            if (isChordToken(t) || isNashvilleChordToken(t)) {
                 let chord = t
                 if (options.convertScandinavianChords && chord.startsWith("H")) {
                     chord = "B" + chord.slice(1)

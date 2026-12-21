@@ -1,4 +1,4 @@
-export type SupportedTheme = "teal" | "indigo" | "blue" | "green" | "orange" | "rose" | "slate" | "white" | "monochrome" | "gold" | "chocolate"
+export type SupportedTheme = "teal" | "indigo" | "blue" | "green" | "orange" | "rose" | "slate" | "white" | "monochrome" | "gold" | "chocolate" | "espresso"
 
 export interface ThemeOption {
     id: SupportedTheme
@@ -33,6 +33,13 @@ export const SUPPORTED_THEMES: ThemeOption[] = [
         color: "#b07b32",
         background: "#3e2415",
         gradient: "linear-gradient(135deg, #e8be6d 0%, #9e5b22 45%, #422112 100%)"
+    },
+    {
+        id: "espresso",
+        labelKey: "Espresso",
+        color: "#f0b36a",
+        background: "#120b07",
+        gradient: "linear-gradient(135deg, #f0b36a 0%, #3a2214 48%, #120b07 100%)"
     }
 ]
 

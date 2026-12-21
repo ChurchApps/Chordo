@@ -1,7 +1,9 @@
 <script lang="ts">
     import { getExternalSong } from "$lib/integrations/integrationState.svelte"
+    import { fullscreenState } from "$lib/state/menu.svelte"
     import { FileSystem } from "$lib/storage/FileSystem"
     import storage from "$lib/storage/StorageManager.svelte"
+    import { getCachedThumbnail, getThumbnailCacheKey, setCachedThumbnail } from "$lib/caching/thumbnailCache"
     import Song from "./Song.svelte"
 
     interface Props {
@@ -21,6 +23,17 @@
     let song = $derived(songId ? storage.getSongById(songId, storage.songs) || getExternalSong(songId) : null)
     let hasMedia = $derived(!!song?.images?.length)
     let paperBg = $derived(isDeleted || !song ? "" : hasMedia ? "#111111" : storage.settings.paperOptions?.background || "#ffffff")
+    let fontScale = $derived((storage.settings.paperOptions?.fontSize ?? 100) / 100)
+    let chordColor = $derived(storage.settings.paperOptions?.chordColor || "#5498be")
+    let cacheKey = $derived(song && !hasMedia ? getThumbnailCacheKey(song.id, song.content ?? "", targetKey, fullscreenState.lyricsOnly, paperBg, fontScale, chordColor) : "")
+    let cachedHtml = $derived(cacheKey ? getCachedThumbnail(cacheKey) : undefined)
+    let scalerEl = $state<HTMLDivElement | null>(null)
+
+    $effect(() => {
+        if (!isVisible || hasMedia || !cacheKey || cachedHtml || !scalerEl) return
+        const html = scalerEl.innerHTML
+        if (html) setCachedThumbnail(cacheKey, html)
+    })
 
     $effect(() => {
         if (!container || isVisible) return
@@ -74,8 +87,12 @@
             <span class="page-badge">{song.images.length}</span>
         {/if}
     {:else}
-        <div class="scaler" style:width="{SHEET_WIDTH}px" style:transform="scale({width ? width / SHEET_WIDTH : 0.25})" aria-hidden="true">
-            <Song {songId} {targetKey} />
+        <div class="scaler" bind:this={scalerEl} style:width="{SHEET_WIDTH}px" style:transform="scale({width ? width / SHEET_WIDTH : 0.25})" aria-hidden="true">
+            {#if cachedHtml}
+                {@html cachedHtml}
+            {:else}
+                <Song {songId} {targetKey} />
+            {/if}
         </div>
     {/if}
 </div>

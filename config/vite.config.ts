@@ -107,7 +107,7 @@ export default defineConfig({
         }),
         VitePWA({
             registerType: "prompt",
-            includeAssets: ["icons/icon.svg", "icons/maskable-icon.svg"],
+            includeAssets: ["icons/icon.png", "icons/logo.png", "icons/maskable-icon.svg"],
             manifest: {
                 name: "Chordo: Chord Sheet Manager",
                 short_name: "Chordo",
@@ -120,9 +120,9 @@ export default defineConfig({
                 scope: "/",
                 icons: [
                     {
-                        src: "icons/icon.svg",
-                        sizes: "192x192 512x512",
-                        type: "image/svg+xml",
+                        src: "icons/icon.png",
+                        sizes: "512x512",
+                        type: "image/png",
                         purpose: "any"
                     },
                     {

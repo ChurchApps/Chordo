@@ -124,9 +124,7 @@
                     <span class="material-symbols-outlined">arrow_back</span>
                 </md-icon-button>
             {:else}
-                <md-icon-button aria-label="Menu" disabled>
-                    <span class="material-symbols-outlined">music_note</span>
-                </md-icon-button>
+                <img src="/icons/icon.png" alt="Chordo logo" class="top-bar-logo" draggable="false" />
             {/if}
 
             <h1 class="top-bar-title">
@@ -445,6 +443,26 @@
         flex: 1;
         min-width: 0;
         overflow: hidden;
+    }
+
+    .top-bar-logo {
+        width: 36px;
+        height: 36px;
+        margin-left: 4px;
+        object-fit: contain;
+        flex-shrink: 0;
+        user-select: none;
+        -webkit-user-drag: none;
+        animation: logo-fade-in 0.25s ease-out;
+    }
+
+    @keyframes logo-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
 
     .top-bar-title {

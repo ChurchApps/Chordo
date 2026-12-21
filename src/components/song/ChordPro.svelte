@@ -54,7 +54,7 @@
         })
     )
 
-    let parsed = $derived(parseChordPro(chordProContent, keyInfo.effectiveSemitones))
+    let parsed = $derived(parseChordPro(chordProContent, keyInfo.effectiveSemitones, targetKey || song?.lastTransposed))
     let imageWebUrls = $state<string[]>([])
 
     $effect(() => {
@@ -210,6 +210,13 @@
         column-fill: auto; /* Fill column 1 to bottom before wrapping to column 2 */
 
         pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+        .chordpro-container {
+            column-count: 1;
+            -webkit-column-count: 1;
+        }
     }
 
     .song-header {

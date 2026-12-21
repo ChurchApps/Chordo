@@ -1,4 +1,4 @@
-import { transposeChord, chordToNashville, isChordToken, isRepeatToken, extractBaseKey, REPEAT_PATTERN } from "./transpose"
+import { transposeChord, chordToNashville, nashvilleChordToKey, isChordToken, isRepeatToken, extractBaseKey, isNashvilleContent, REPEAT_PATTERN } from "./transpose"
 import { METADATA_ALIAS_MAP, type SongMetadata } from "./metadata"
 
 export { isChordToken, isRepeatToken, REPEAT_PATTERN } from "./transpose"
@@ -139,12 +139,13 @@ const COMMENT_KEYS = new Set(["comment", "c", "section", "soc", "eoc", "sov", "e
  * Parses raw ChordPro text into structured data and applies live transposition or Nashville conversion.
  * Supports standard `{key: value}`, unbraced metadata headers `Key: Value`, and section headers like `Verse 1:` / `[Verse 1]`.
  */
-export function parseChordPro(text: string, semitones: number | "NNS" = 0): ParsedChordPro {
+export function parseChordPro(text: string, semitones: number | "NNS" = 0, targetKey?: string): ParsedChordPro {
     const lines = text.split(/\r?\n/)
     const metadata: ParsedChordPro["metadata"] = {}
     const parsedLines: ParsedLine[] = []
 
     const baseKey = semitones === "NNS" ? extractBaseKey(text) || "C" : ""
+    const nnsTargetKey = semitones !== "NNS" && targetKey && targetKey !== "NNS" && isNashvilleContent(text) ? targetKey : undefined
 
     for (const line of lines) {
         const trimmed = line.trim()
@@ -211,7 +212,7 @@ export function parseChordPro(text: string, semitones: number | "NNS" = 0): Pars
         }
 
         // 4. Tokenize lyrics and bracketed chords into atomic word units
-        const { tokens, words } = parseLyricLineToWords(line, semitones, baseKey)
+        const { tokens, words } = parseLyricLineToWords(line, semitones, baseKey, nnsTargetKey)
         parsedLines.push({ type: "lyrics", tokens, words })
     }
 
@@ -227,7 +228,7 @@ const SEGMENT_REGEX = new RegExp(
     "gi"
 )
 
-export function parseLyricLineToWords(line: string, semitones: number | "NNS" = 0, baseKey = "C"): { tokens: ChordProToken[]; words: ChordWord[] } {
+export function parseLyricLineToWords(line: string, semitones: number | "NNS" = 0, baseKey = "C", nnsTargetKey?: string): { tokens: ChordProToken[]; words: ChordWord[] } {
     const trimmedLine = line.trimStart()
     const parts = trimmedLine.split(/\[([^\]]+)\]/)
     const rawTokens: ChordProToken[] = []
@@ -275,7 +276,11 @@ export function parseLyricLineToWords(line: string, semitones: number | "NNS" = 
             const chordPortion = trailingRepeatMatch[1].trim()
             const repeatPortion = trailingRepeatMatch[2].trim()
 
-            const chordText = semitones === "NNS" ? chordToNashville(chordPortion, baseKey) : transposeChord(chordPortion, semitones)
+            const chordText = semitones === "NNS"
+                ? chordToNashville(chordPortion, baseKey)
+                : nnsTargetKey
+                    ? nashvilleChordToKey(chordPortion, nnsTargetKey)
+                    : transposeChord(chordPortion, semitones)
             rawTokens.push({
                 chord: chordText,
                 lyric: " "
@@ -292,7 +297,11 @@ export function parseLyricLineToWords(line: string, semitones: number | "NNS" = 
                 })
             }
         } else {
-            const chordText = semitones === "NNS" ? chordToNashville(parts[i], baseKey) : transposeChord(parts[i], semitones)
+            const chordText = semitones === "NNS"
+                ? chordToNashville(parts[i], baseKey)
+                : nnsTargetKey
+                    ? nashvilleChordToKey(parts[i], nnsTargetKey)
+                    : transposeChord(parts[i], semitones)
             rawTokens.push({
                 chord: chordText,
                 lyric: lyricPart
