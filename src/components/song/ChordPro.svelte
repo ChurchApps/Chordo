@@ -212,6 +212,13 @@
         pointer-events: none;
     }
 
+    @media (max-width: 600px) {
+        .chordpro-container {
+            column-count: 1;
+            -webkit-column-count: 1;
+        }
+    }
+
     .song-header {
         text-align: center;
         margin-bottom: 12px;
