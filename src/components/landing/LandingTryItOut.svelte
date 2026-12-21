@@ -34,7 +34,6 @@
 <section class="demo-card">
     <div class="demo-header">
         <div class="demo-title-group">
-            <span class="material-symbols-outlined demo-icon">tune</span>
             <div>
                 <h2 class="demo-title">{t("landing", "interactive_preview_title")}</h2>
                 <p class="demo-desc">{t("landing", "interactive_preview_desc")}</p>
@@ -42,7 +41,7 @@
         </div>
 
         {#if canReset}
-            <button class="reset-editor-btn" onclick={resetDemoEditor} title="Reset example">
+            <button class="reset-editor-btn" onclick={resetDemoEditor} title={t("landing", "demo_reset_title")}>
                 <span class="material-symbols-outlined">refresh</span>
                 <span>{t("common", "reset")}</span>
             </button>
@@ -53,10 +52,10 @@
         <!-- Live ChordPro Editor Input -->
         <div class="demo-pane">
             <div class="pane-label">
-                <span class="material-symbols-outlined pane-icon">edit_note</span>
-                <span>ChordPro Editor</span>
+                <span class="material-symbols-outlined pane-icon">edit</span>
+                <span>{t("common", "edit")}</span>
             </div>
-            <HighlightedTextarea bind:value={chordProEditorText} rows={7} placeholder="[G]Type chords and lyrics here..." class="demo-highlighted-editor" />
+            <HighlightedTextarea bind:value={chordProEditorText} rows={7} placeholder={t("landing", "demo_placeholder")} class="demo-highlighted-editor" />
 
             <div class="pane-bottom-bar">
                 <span class="material-symbols-outlined bottom-icon">music_note</span>
@@ -68,13 +67,13 @@
         <div class="demo-pane">
             <div class="pane-label">
                 <span class="material-symbols-outlined pane-icon">visibility</span>
-                <span>Preview</span>
+                <span>{t("landing", "demo_preview_label")}</span>
             </div>
             <div class="demo-rendered-sheet">
                 <ChordPro song={demoSong} targetKey={effectiveTargetKey} showMeta={false} fitParent={false} numColumns={1} />
             </div>
 
-            <button class="pane-bottom-bar action-btn" onclick={() => (showTransposePopup = true)} title="Open transpose popup">
+            <button class="pane-bottom-bar action-btn" onclick={() => (showTransposePopup = true)} title={t("landing", "demo_transpose_title")}>
                 <span class="material-symbols-outlined bottom-icon">swap_vert</span>
                 <span>{t("common", "key")}: <strong>{effectiveTargetKey}</strong></span>
                 <span class="material-symbols-outlined dropdown-icon">expand_more</span>
@@ -89,16 +88,17 @@
 
 <style>
     .demo-card {
+        --chord-color: #64b5f6;
+        --comment-color: #f0b36a;
+        --repeat-color: #e06c1b;
         display: flex;
         flex-direction: column;
         width: 100%;
-        background-color: var(--md-sys-color-surface, #ffffff);
-        border: 1px solid var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.12));
-        border-radius: 20px;
-        padding: 20px;
+        background: transparent;
+        border: none;
+        padding: 0;
         box-sizing: border-box;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-        gap: 16px;
+        gap: 20px;
     }
 
     .demo-header {
@@ -111,29 +111,22 @@
 
     .demo-title-group {
         display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .demo-icon {
-        font-size: 28px;
-        color: var(--md-sys-color-primary);
-        background: var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.05));
-        padding: 8px;
-        border-radius: 12px;
+        flex-direction: column;
+        gap: 4px;
     }
 
     .demo-title {
-        font-size: 1.15rem;
+        font-size: clamp(1.35rem, 2.5vw, 1.65rem);
         font-weight: 700;
-        color: var(--md-sys-color-on-surface, inherit);
+        letter-spacing: -0.02em;
+        color: #f8f0e7;
         margin: 0;
     }
 
     .demo-desc {
-        font-size: 0.85rem;
-        opacity: 0.75;
-        color: var(--md-sys-color-on-surface, inherit);
+        font-size: 0.96rem;
+        line-height: 1.5;
+        color: rgba(248, 240, 231, 0.72);
         margin: 0;
     }
 
@@ -141,12 +134,12 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        border: 1px solid var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.2));
-        background: transparent;
-        color: var(--md-sys-color-on-surface, inherit);
-        padding: 6px 12px;
-        border-radius: 10px;
-        font-size: 0.85rem;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8f0e7;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 0.84rem;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.15s ease;
@@ -157,13 +150,14 @@
     }
 
     .reset-editor-btn:hover {
-        background: var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.06));
+        background: rgba(255, 255, 255, 0.12);
+        border-color: var(--md-sys-color-primary);
     }
 
     .editor-demo-split {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
+        gap: 20px;
         width: 100%;
         box-sizing: border-box;
     }
@@ -171,7 +165,7 @@
     .demo-pane {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 10px;
         width: 100%;
         min-width: 0;
         height: 100%;
@@ -181,12 +175,11 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.8rem;
+        font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        opacity: 0.7;
-        color: var(--md-sys-color-on-surface, inherit);
+        letter-spacing: 0.06em;
+        color: var(--md-sys-color-primary);
     }
 
     .pane-icon {
@@ -197,21 +190,47 @@
     :global(.demo-highlighted-editor) {
         flex: 1 1 auto !important;
         height: 100% !important;
-        min-height: 180px;
-        border-radius: 12px !important;
-        font-family: monospace, monospace !important;
+        min-height: 200px;
+        border-radius: 14px !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
         font-size: 0.88rem !important;
+        line-height: 1.55 !important;
+        background-color: rgba(12, 7, 4, 0.65) !important;
+        color: #f8f0e7 !important;
+        border-width: 2px !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+
+    :global(.demo-highlighted-editor .editor-backdrop) {
+        color: #f8f0e7 !important;
+    }
+
+    :global(.demo-highlighted-editor .chord-highlight) {
+        color: var(--chord-color) !important;
+        background: color-mix(in srgb, var(--chord-color) 14%, transparent) !important;
+    }
+
+    :global(.demo-highlighted-editor .directive-highlight) {
+        color: var(--comment-color) !important;
+        background: color-mix(in srgb, var(--comment-color) 14%, transparent) !important;
+    }
+
+    :global(.demo-highlighted-editor .editor-textarea) {
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+        background-color: transparent !important;
+        caret-color: var(--md-sys-color-primary) !important;
     }
 
     .demo-rendered-sheet {
         flex: 1 1 auto;
-        background-color: #ffffff;
-        color: #000000;
-        border-radius: 12px;
-        padding: 16px;
-        border: 1px dashed var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.15));
+        background-color: #000000;
+        color: #f8f0e7;
+        border-radius: 14px;
+        padding: 18px 20px;
+        border: 2px solid #2e2118;
         height: 100%;
-        min-height: 180px;
+        min-height: 200px;
         box-sizing: border-box;
     }
 
@@ -221,6 +240,20 @@
         height: auto !important;
         min-height: 0 !important;
         max-height: none !important;
+        color: #f8f0e7 !important;
+    }
+
+    .demo-rendered-sheet :global(.lyric-cell) {
+        color: #f8f0e7 !important;
+    }
+
+    .demo-rendered-sheet :global(.line.comment) {
+        color: var(--comment-color) !important;
+    }
+
+    .demo-rendered-sheet :global(.line.directive),
+    .demo-rendered-sheet :global(.chord-cell) {
+        color: var(--chord-color) !important;
     }
 
     /* Shared Bottom Bar for Both Panes */
@@ -230,15 +263,14 @@
         justify-content: center;
         gap: 8px;
         width: 100%;
-        height: 40px;
+        height: 42px;
         padding: 4px 16px;
         border-radius: 12px;
-        border: 1px solid var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.12));
-        background: var(--md-sys-color-surface-container, rgba(0, 0, 0, 0.04));
-        color: var(--md-sys-color-on-surface, inherit);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(248, 240, 231, 0.88);
         font-size: 0.88rem;
         box-sizing: border-box;
-        margin-top: 4px;
     }
 
     .pane-bottom-bar strong {
@@ -255,20 +287,27 @@
     .pane-bottom-bar.action-btn {
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.15s ease;
+        background: #2a1c12;
+        border-color: #3d2a1c;
+        transition: border-color 0.15s ease;
     }
 
     .pane-bottom-bar.action-btn:hover {
-        background: var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.08));
+        background: #332216;
         border-color: var(--md-sys-color-primary);
     }
 
     .pane-bottom-bar .dropdown-icon {
         font-size: 18px;
-        opacity: 0.6;
+        opacity: 0.72;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
+        .demo-card {
+            padding: 18px;
+            border-radius: 18px;
+        }
+
         .demo-header {
             flex-direction: column;
             align-items: flex-start;
