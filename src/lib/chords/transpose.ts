@@ -90,19 +90,32 @@ export function transposeNote(note: string, semitones = 0, preferFlats = false):
     return scale[newIndex]
 }
 
+const CHORD_SUFFIX = /(m|maj|min|dim|aug|sus|add|alt|o|°|ø|\+|\-)?\d*(?:(?:maj|min|m|M|sus|add|dim|aug|\+|\-)?\d*)*(?:[\(\[](?:b|#|\+|\-)?\d+[\)\]])*(?:[#b\+\-]\d+)*\.?$/.source
+
 // Recognized chord pattern: root note (A-G / H) + optional standard chord qualities & alterations
-export const CHORD_REGEX =
-    /^[A-GH](b|#)?(m|maj|min|dim|aug|sus|add|alt|o|°|ø|\+|\-)?\d*(?:(?:maj|min|m|M|sus|add|dim|aug|\+|\-)?\d*)*(?:[\(\[](?:b|#|\+|\-)?\d+[\)\]])*(?:[\b#\+\-]\d+)*\.?$/i
+export const CHORD_REGEX = new RegExp(`^[A-GH](b|#)?${CHORD_SUFFIX}`, "i")
+
+// Recognized Nashville Number System chord pattern: scale degree (1-7) with optional accidental + standard qualities & alterations
+export const NASHVILLE_CHORD_REGEX = new RegExp(`^[#b]?[1-7]${CHORD_SUFFIX}`, "i")
+
+/**
+ * Checks if a token represents a valid Nashville Number System chord (e.g. "1", "4", "5", "6m7", "b7", "1/3", "/5").
+ */
+export function isNashvilleChordToken(token: string): boolean {
+    const cleaned = token.replace(/[\(\)\[\]]/g, "").trim()
+    if (!cleaned || isRepeatToken(cleaned)) return false
+    if (cleaned.startsWith("/")) return isNashvilleChordToken(cleaned.slice(1))
+    if (cleaned.includes("/")) {
+        const parts = cleaned.split("/")
+        return parts.length === 2 && isNashvilleChordToken(parts[0]) && isNashvilleChordToken(parts[1])
+    }
+    return NASHVILLE_CHORD_REGEX.test(cleaned)
+}
 
 // Core repeat multiplier pattern e.g. "x2", "x4", "4x", "*2", "x4/6", "x4/x6", "4/6x", "x2/4/6"
-export const REPEAT_PATTERN =
-    /(?:(?:[x*]\s*\d+|\d+\s*[x*])(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]|\d+))*|\d+(?:\s*\/\s*\d+)*(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]))(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]|\d+))*)/
-        .source
+export const REPEAT_PATTERN = /(?:(?:[x*]\s*\d+|\d+\s*[x*])(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]|\d+))*|\d+(?:\s*\/\s*\d+)*(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]))(?:\s*\/\s*(?:[x*]\s*\d+|\d+\s*[x*]|\d+))*)/.source
 
-export const REPEAT_TOKEN_REGEX = new RegExp(
-    `^(?:[\\(\\[]\\s*)*${REPEAT_PATTERN}\\s*(?:[\\)\\]]\\s*)*$`,
-    "i"
-)
+export const REPEAT_TOKEN_REGEX = new RegExp(`^(?:[\\(\\[]\\s*)*${REPEAT_PATTERN}\\s*(?:[\\)\\]]\\s*)*$`, "i")
 
 /**
  * Checks if a token represents a repeat multiplier (e.g. "x2", "x4", "x4/6", "x4/x6", "(x2)", "[x2]", "2x", "*2").
@@ -181,7 +194,6 @@ export function transposeChord(chord: string, semitones: number, preferFlats = f
     return `${transposeNote(match[1], semitones, preferFlats)}${match[2]}`
 }
 
-
 /**
  * Checks if song content has any chords or key metadata to transpose.
  */
@@ -193,8 +205,8 @@ export function hasTransposableContent(content?: string, explicitKey?: string, i
     // Check for explicit {key: ...} or Key: ...
     if (/(\{key:\s*[^}]+\}|(?:^|\n)key:\s*\S+)/i.test(content)) return true
 
-    // Check for bracketed chords [Am] or [G/B] or [A B C] or [| A | B |]
-    if (/\[[\s|]*[A-GH][#b]?[^\]]*\]/i.test(content)) return true
+    // Check for bracketed chords [Am] or [G/B] or [A B C] or [| A | B |] or Nashville [1], [6m]
+    if (/\[[\s|]*(?:[A-GH]|[#b]?[1-7])[#b]?[^\]]*\]/i.test(content)) return true
 
     // Check for chord lines
     const lines = content.split(/\r?\n/)
@@ -202,7 +214,7 @@ export function hasTransposableContent(content?: string, explicitKey?: string, i
         const trimmed = line.trim()
         if (!trimmed) continue
         const tokens = trimmed.split(/[\s|:|,\-\/]+/).filter(Boolean)
-        if (tokens.length > 0 && tokens.some((t) => /^[A-GH](b|#)?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-GH](b|#)?)?$/i.test(t.replace(/[\(\)\[\]]/g, "")))) {
+        if (tokens.length > 0 && tokens.some((t) => isChordToken(t) || isNashvilleChordToken(t))) {
             return true
         }
     }
@@ -215,7 +227,10 @@ const MINOR_SCORES = [7, -4, 5, 2, 5, 4, -4, 3, -4, 6, 2, 3]
 
 export function extractRootNote(str?: string): string | undefined {
     if (!str) return undefined
-    const match = str.replace(/[\(\)\[\]\/]/g, " ").trim().match(/^([A-GH][#b]?)/i)
+    const match = str
+        .replace(/[\(\)\[\]\/]/g, " ")
+        .trim()
+        .match(/^([A-GH][#b]?)/i)
     return match && isValidKey(match[1]) ? normalizeNote(match[1]) : undefined
 }
 
@@ -258,6 +273,21 @@ export function guessKeyFromChords(chords: string[]): string | undefined {
 }
 
 /**
+ * Returns true if the song content contains Nashville Number chords and no letter chords.
+ */
+export function isNashvilleContent(content?: string): boolean {
+    if (!content) return false
+    let hasNns = false
+    for (const bm of content.matchAll(/\[([^\]]+)\]/g)) {
+        for (const token of bm[1].split(/[\s|]+/)) {
+            if (isChordToken(token)) return false
+            if (isNashvilleChordToken(token)) hasNns = true
+        }
+    }
+    return hasNns
+}
+
+/**
  * Extracts the base key of a ChordPro song.
  * Checks all metadata first, then guesses key from all chords across the content.
  */
@@ -294,6 +324,73 @@ export function extractBaseKey(content?: string, explicitKey?: string): string |
     }
 
     return allChords.length > 0 ? guessKeyFromChords(allChords) : undefined
+}
+
+const NASHVILLE_SEMITONES: Record<string, number> = {
+    "1": 0,
+    "#1": 1,
+    b2: 1,
+    "2": 2,
+    "#2": 3,
+    b3: 3,
+    "3": 4,
+    "4": 5,
+    "#4": 6,
+    b5: 6,
+    "5": 7,
+    "#5": 8,
+    b6: 8,
+    "6": 9,
+    "#6": 10,
+    b7: 10,
+    "7": 11
+}
+
+/**
+ * Converts a Nashville scale degree (e.g. "1", "b7", "#4") to a note name in targetKey.
+ */
+export function nashvilleToNote(degree: string, targetKey: string, preferFlats?: boolean): string {
+    const offset = NASHVILLE_SEMITONES[degree]
+    const baseIdx = getNotePitchIndex(targetKey)
+    if (offset === undefined || baseIdx === -1) return degree
+
+    const useFlats = preferFlats ?? getScaleForOriginalKey(targetKey).includes("Eb")
+    const scale = useFlats ? FLAT_NOTES : SHARP_NOTES
+    return scale[(baseIdx + offset) % 12]
+}
+
+/**
+ * Converts a Nashville chord (e.g. "6m7", "1/3", "| 1 | 4 | 5 |") to letter chords in targetKey.
+ */
+export function nashvilleChordToKey(chord: string, targetKey: string, preferFlats?: boolean): string {
+    if (!chord || !targetKey || !isValidKey(targetKey)) return chord
+
+    if (chord.includes("|") || /\s/.test(chord.trim())) {
+        return chord
+            .split(/([|\s]+)/)
+            .map((token) => (isNashvilleChordToken(token) ? nashvilleChordToKey(token, targetKey, preferFlats) : token))
+            .join("")
+    }
+
+    if (!isNashvilleChordToken(chord)) return chord
+
+    const parenMatch = chord.trim().match(/^(\()(.+)(\))$/)
+    if (parenMatch) return `(${nashvilleChordToKey(parenMatch[2], targetKey, preferFlats)})`
+
+    const bracketMatch = chord.trim().match(/^(\[)(.+)(\])$/)
+    if (bracketMatch) return `[${nashvilleChordToKey(bracketMatch[2], targetKey, preferFlats)}]`
+
+    if (chord.startsWith("/")) return `/${nashvilleChordToKey(chord.slice(1), targetKey, preferFlats)}`
+
+    if (chord.includes("/")) {
+        const [root, bass] = chord.split("/")
+        return `${nashvilleChordToKey(root, targetKey, preferFlats)}/${nashvilleChordToKey(bass, targetKey, preferFlats)}`
+    }
+
+    const match = chord.trim().match(/^([#b]?[1-7])(.*)$/)
+    if (!match) return chord
+
+    return `${nashvilleToNote(match[1], targetKey, preferFlats)}${match[2]}`
 }
 
 /**
@@ -374,13 +471,7 @@ export function chordToNashville(chord: string, baseKey: string): string {
 /**
  * Calculates effective semitones to transpose a song based on explicit semitones, targetKey, or song's lastTransposed key.
  */
-export function calculateTransposeSemitones(params: {
-    semitones?: number
-    targetKey?: string
-    lastTransposed?: string
-    songKey?: string
-    content?: string
-}): number | "NNS" {
+export function calculateTransposeSemitones(params: { semitones?: number; targetKey?: string; lastTransposed?: string; songKey?: string; content?: string }): number | "NNS" {
     const effectiveTargetKey = params.targetKey || params.lastTransposed
     if (effectiveTargetKey === "NNS") return "NNS"
     if (typeof params.semitones === "number") return params.semitones
@@ -404,13 +495,7 @@ export interface SongKeyInfo {
 /**
  * Detects the song's original key, effective transposition, and formatted active key.
  */
-export function getSongKeyInfo(params: {
-    content?: string
-    songKey?: string
-    semitones?: number
-    targetKey?: string
-    lastTransposed?: string
-}): SongKeyInfo {
+export function getSongKeyInfo(params: { content?: string; songKey?: string; semitones?: number; targetKey?: string; lastTransposed?: string }): SongKeyInfo {
     const originalKey = extractBaseKey(params.content, params.songKey) || ""
     const effectiveSemitones = calculateTransposeSemitones(params)
     const isNashville = effectiveSemitones === "NNS"

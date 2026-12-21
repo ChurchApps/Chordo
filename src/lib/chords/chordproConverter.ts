@@ -1,5 +1,6 @@
+import { isChordToken, isRepeatToken, matchSectionHeader } from "./chordproParser"
 import { METADATA_ALIAS_MAP, type SongMetadata } from "./metadata"
-import { matchSectionHeader, isChordToken, isRepeatToken } from "./chordproParser"
+import { isNashvilleChordToken } from "./transpose"
 
 /**
  * Checks if a line is a guitar tab staff (e.g. "E |---0-5-2---|")
@@ -31,7 +32,7 @@ export function isChordLine(line: string): boolean {
         if (token === "." || token === "|" || token === "/" || token === "%" || token === "-") continue
 
         totalNonPunctuation++
-        if (isChordToken(token)) {
+        if (isChordToken(token) || isNashvilleChordToken(token)) {
             validChords++
         }
     }
@@ -356,7 +357,7 @@ function mergeChordAndLyricLines(chordLine: string, lyricLine: string, options: 
 
     while ((match = chordRegex.exec(normChordLine)) !== null) {
         const rawToken = match[0]
-        if (isChordToken(rawToken)) {
+        if (isChordToken(rawToken) || isNashvilleChordToken(rawToken)) {
             let formattedChord = rawToken
             if (options.convertScandinavianChords && formattedChord.startsWith("H")) {
                 formattedChord = "B" + formattedChord.slice(1)
@@ -438,7 +439,7 @@ export function formatStandaloneChordLine(chordLine: string, options: ConvertOpt
     const tokens = trimmed.split(/\s+/)
     return tokens
         .map((t) => {
-            if (isChordToken(t)) {
+            if (isChordToken(t) || isNashvilleChordToken(t)) {
                 let chord = t
                 if (options.convertScandinavianChords && chord.startsWith("H")) {
                     chord = "B" + chord.slice(1)

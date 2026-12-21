@@ -54,7 +54,7 @@
         })
     )
 
-    let parsed = $derived(parseChordPro(chordProContent, keyInfo.effectiveSemitones))
+    let parsed = $derived(parseChordPro(chordProContent, keyInfo.effectiveSemitones, targetKey || song?.lastTransposed))
     let imageWebUrls = $state<string[]>([])
 
     $effect(() => {
