@@ -418,7 +418,7 @@
 
     :global(.page-content) {
         height: 100%;
-        overflow: hidden;
+        overflow: visible;
         box-sizing: border-box;
     }
 
