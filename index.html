@@ -13,7 +13,7 @@
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Sheets" />
+        <meta name="apple-mobile-web-app-title" content="Chordo" />
 
         <title>Chordo: Free Chord Sheet Manager</title>
 
@@ -34,9 +34,42 @@
         <meta name="twitter:title" content="Chordo: Free Chord Sheet Manager" />
         <meta name="twitter:description" content="Manage, transpose, and annotate chord sheets in one place. Build setlists in seconds and run your show offline." />
         <meta name="twitter:image" content="https://chordo.org/og-image.jpg" />
+
+        <!-- Structured Data -->
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@type": "WebApplication",
+                "name": "Chordo",
+                "url": "https://chordo.org/",
+                "description": "Manage, transpose, and annotate chord sheets in one place. Build setlists in seconds and run your show offline.",
+                "applicationCategory": "MusicApplication",
+                "operatingSystem": "All",
+                "image": "https://chordo.org/og-image.jpg",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                }
+            }
+        </script>
     </head>
     <body>
         <div id="app"></div>
+        <noscript>
+            <main style="max-width: 720px; margin: 48px auto; padding: 0 24px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #3e2723; line-height: 1.6">
+                <h1>Chordo — Free Chord Sheet Manager</h1>
+                <p>Manage, transpose, and annotate chord sheets in one place. Build setlists in seconds and run your show offline.</p>
+                <ul>
+                    <li>Setlists, folders, and ChordPro editing</li>
+                    <li>Instant transposition and URL import</li>
+                    <li>Fullscreen performance mode with autoscroll, drawing, metronome, and audio playback</li>
+                    <li>Offline-first PWA with shareable links, sync, and export</li>
+                </ul>
+                <p>Please enable JavaScript to use Chordo.</p>
+            </main>
+        </noscript>
+
         <div id="app-fallback" style="display: none; text-align: center; padding: 48px 24px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #3e2723">
             <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 12px">Unable to start Chordo</h2>
             <p style="font-size: 15px; line-height: 1.5; color: #5d4037; max-width: 400px; margin: 0 auto 16px">This browser or OS version is missing required modern web features. Please try updating your system or using an updated browser.</p>

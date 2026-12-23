@@ -69,7 +69,7 @@
             <header class="hero-section">
                 <div class="hero-brand">
                     <img src="/icons/logo.webp" alt="Chordo logo" width="50" height="50" class="hero-logo-img" />
-                    <h1 class="hero-title">Chordo</h1>
+                    <h1 class="hero-title">Chordo<span style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"> — Free Chord Sheet Manager</span></h1>
                 </div>
 
                 <p class="hero-tagline">{t("landing", "tagline")}</p>
