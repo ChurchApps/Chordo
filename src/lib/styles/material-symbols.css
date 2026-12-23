@@ -8,3 +8,10 @@
         url("@fontsource/material-symbols-outlined/files/material-symbols-outlined-latin-400-normal.woff2") format("woff2"),
         url("@fontsource/material-symbols-outlined/files/material-symbols-outlined-latin-400-normal.woff") format("woff");
 }
+
+.material-symbols-outlined {
+    width: 1em;
+    height: 1em;
+    overflow: hidden;
+    flex-shrink: 0;
+}

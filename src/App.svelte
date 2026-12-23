@@ -40,6 +40,19 @@
         if (color) meta.setAttribute("content", color)
     })
 
+    $effect(() => {
+        const viewport = document.querySelector('meta[name="viewport"]')
+        if (!viewport) return
+        const base = "width=device-width, initial-scale=1.0"
+        const suffix = "viewport-fit=cover, interactive-widget=resizes-content"
+        viewport.setAttribute(
+            "content",
+            menuState.activePage === "landing"
+                ? `${base}, ${suffix}`
+                : `${base}, maximum-scale=1.0, user-scalable=no, ${suffix}`
+        )
+    })
+
     async function handleIncomingShare() {
         if (typeof window === "undefined") return
         const rawPayload = extractSharePayloadFromUrl()
