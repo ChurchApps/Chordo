@@ -874,6 +874,22 @@
         .features-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+
+        .features-section::before {
+            width: 460px;
+            height: 460px;
+            left: -20%;
+            top: 4%;
+            background: radial-gradient(circle, rgba(240, 179, 106, 0.32) 0%, transparent 70%);
+        }
+
+        .features-section::after {
+            width: 460px;
+            height: 460px;
+            right: -20%;
+            bottom: 4%;
+            background: radial-gradient(circle, rgba(217, 104, 40, 0.3) 0%, transparent 70%);
+        }
     }
 
     @media (max-width: 600px) {
