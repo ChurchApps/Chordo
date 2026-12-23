@@ -42,7 +42,7 @@ export default defineConfig({
     root: rootDir,
     publicDir: path.resolve(rootDir, "public"),
     build: {
-        target: ["es2020", "safari15"],
+        target: ["es2018", "safari13"],
         outDir: path.resolve(rootDir, "dist"),
         emptyOutDir: true,
         rollupOptions: {
