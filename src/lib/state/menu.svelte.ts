@@ -83,11 +83,15 @@ export function setActivePage(menu: Pages, contentId?: string | null, customTitl
             menuState.previousPages = []
             if (isBrowser) history.replaceState({ type: "page", activePage: "home", contentId: null, customPageTitle: null }, "", "/")
         } else if (currentState.activePage === "share_preview") {
+            if (menuState.previousPages[menuState.previousPages.length - 1]?.activePage === "all_songs" && menuState.previousPages[menuState.previousPages.length - 1]?.contentId) {
+                menuState.previousPages.pop()
+            }
             if (menuState.previousPages.length === 0) {
                 menuState.previousPages = [{ activePage: "home", contentId: null, customPageTitle: null }]
             }
             if (isBrowser) {
-                history.replaceState({ type: "page", activePage: "home", contentId: null, customPageTitle: null }, "", "/")
+                const prev = menuState.previousPages[menuState.previousPages.length - 1]
+                history.replaceState({ type: "page", activePage: prev.activePage, contentId: prev.contentId, customPageTitle: prev.customPageTitle }, "", "/")
                 history.pushState({ type: "page", activePage: menu, contentId: menuState.contentId, customPageTitle: menuState.customPageTitle }, "", "/")
             }
         } else if (action !== "replace" && addToHistory) {

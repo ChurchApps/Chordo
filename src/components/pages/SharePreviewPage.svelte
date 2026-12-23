@@ -7,7 +7,7 @@
     import { buildListSharePayload, buildSongSharePayload, isListContentEqual, isSongContentEqual } from "$lib/share/shareCodec"
     import { promptConfirm } from "$lib/state/confirm.svelte"
     import { t } from "$lib/state/i18n.svelte"
-    import { menuState, setActivePage } from "$lib/state/menu.svelte"
+    import { menuState, savedFullscreenPosition, setActivePage } from "$lib/state/menu.svelte"
     import { playbackState, togglePlayback } from "$lib/state/playback.svelte"
     import { showToast } from "$lib/state/toast.svelte"
     import storage from "$lib/storage/StorageManager.svelte"
@@ -175,6 +175,17 @@
             const freshPayload = await buildSongSharePayload(songToOpen)
             await cacheSharePayload(freshPayload, rawShareId)
             if (payload) await cacheSharePayload(payload, rawShareId)
+        }
+
+        const prev = menuState.previousPages[menuState.previousPages.length - 1]
+        const targetListId = (prev?.activePage === "list" || prev?.activePage === "all_songs") && prev?.contentId ? prev.contentId : null
+        if (targetListId) {
+            const targetList = storage.getListById(targetListId)
+            targetList?.addSong(songToOpen)
+            if (targetList) {
+                savedFullscreenPosition.pageIndex = null
+                savedFullscreenPosition.index = targetList.songs.length - 1
+            }
         }
 
         storage.persist()

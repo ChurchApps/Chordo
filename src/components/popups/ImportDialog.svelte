@@ -172,7 +172,8 @@
             showToast(`${importedCount} ${importedCount === 1 ? t("pages", "song") || "song" : t("search", "category_songs") || "songs"} ${t("common", "import").toLowerCase()}`, "success")
             closeDialog()
             if (importedCount === 1 && lastCreatedSongId) {
-                setActivePage("song", lastCreatedSongId, lastCreatedSongName)
+                const isAddToSetlist = menuState.activePage === "all_songs" && Boolean(menuState.contentId)
+                setActivePage("song", lastCreatedSongId, lastCreatedSongName, isAddToSetlist ? "replace" : "add")
             }
         } else {
             showToast(t("settings", "import_invalid"), "error")
