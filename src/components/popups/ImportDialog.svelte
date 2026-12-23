@@ -118,6 +118,19 @@
         }
     }
 
+    async function handlePasteUrlClipboard() {
+        if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+            try {
+                const text = await navigator.clipboard.readText()
+                if (text && text.trim()) {
+                    urlInput = text.trim()
+                }
+            } catch {
+                // Ignore clipboard read error, user can paste into input manually
+            }
+        }
+    }
+
     async function handleTxtFilesSelected(e: Event) {
         const input = e.target as HTMLInputElement
         const files = Array.from(input.files || [])
@@ -390,6 +403,11 @@
                 >
                     <div class="text-input-wrap">
                         <input bind:this={urlInputEl} type="text" class="custom-text-input" placeholder="example.com/setlist.json" bind:value={urlInput} disabled={isFetchingUrl} />
+                        {#if !urlInput}
+                            <button type="button" class="inline-paste-btn" title="Paste" onclick={handlePasteUrlClipboard}>
+                                <span class="material-symbols-outlined" style="font-size: 18px;">content_paste</span>
+                            </button>
+                        {/if}
                     </div>
 
                     <button type="submit" class="action-submit-btn" disabled={isFetchingUrl || !urlInput.trim()}>

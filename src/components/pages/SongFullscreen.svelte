@@ -668,7 +668,7 @@
         if (visibleSongTimeSig) metronomeState.beatsPerBar = visibleSongTimeSig
     }
 
-    let visiblePlaybackUrl = $derived(visibleSong?.playbackUrl || visibleSong?.spotify || visibleSong?.getMetadata("playback") || visibleSong?.getMetadata("spotify") || "")
+    let visiblePlaybackUrl = $derived(visibleSong?.playbackUrl || "")
     let visiblePlaybackInfo = $derived(parsePlaybackUrl(visiblePlaybackUrl))
     let isPlayingVisibleSong = $derived(playbackState.isOpen && !!visibleSong && (playbackState.songId === visibleSong.id || (!!visiblePlaybackUrl && playbackState.customPlaybackUrl === visiblePlaybackUrl)))
 

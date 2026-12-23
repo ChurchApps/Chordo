@@ -77,7 +77,7 @@
     })
 
     function handleSongPlayback(song: Song) {
-        const url = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")
+        const url = song.playbackUrl
         if (!url) return
         togglePlayback(song.id || null, url, song.name)
     }
@@ -359,8 +359,7 @@
         </div>
     {:else if payload.type === "song" && previewSong}
         {@const song = previewSong}
-        {@const pbUrl = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")}
-        {@const pbInfo = parsePlaybackUrl(pbUrl)}
+        {@const pbInfo = parsePlaybackUrl(song.playbackUrl)}
 
         <div class="share-card">
             <div class="card-top">
@@ -469,7 +468,7 @@
                             </div>
                         {:else if item.type === "song"}
                             {@const song = item.song}
-                            {@const pbUrl = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")}
+                            {@const pbUrl = song.playbackUrl}
                             {@const pbInfo = parsePlaybackUrl(pbUrl)}
                             {@const isPlaying = playbackState.isOpen && (playbackState.songId === song.id || (pbUrl && playbackState.customPlaybackUrl === pbUrl))}
                             {@const key = item.transposed || song.lastTransposed || song.getMetadata("key")}

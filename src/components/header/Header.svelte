@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getPlanAsList, integrationState } from "$lib/integrations/integrationState.svelte"
+    import { Lists } from "$lib/models/List"
     import { clearSharePayload } from "$lib/share/share.svelte"
     import { autoScrollState, startAutoScroll } from "$lib/state/autoScroll.svelte"
     import { t } from "$lib/state/i18n.svelte"
@@ -84,7 +85,7 @@
                 return storage.songs.length > 0
             case "folder": {
                 if (isExternalFolder) return true
-                return storage.lists.some((l) => l.folder === menuState.contentId)
+                return Lists.get(storage.lists, menuState.contentId).length > 0
             }
             case "list": {
                 const list = storage.getListById(menuState.contentId, storage.lists) || getPlanAsList(menuState.contentId)
@@ -186,8 +187,7 @@
                 {/if}
             {:else}
                 {#if menuState.activePage === "song"}
-                    {@const activePlaybackUrl = currentSong?.playbackUrl || currentSong?.spotify || currentSong?.getMetadata("playback") || currentSong?.getMetadata("spotify")}
-                    {@const activePlaybackInfo = parsePlaybackUrl(activePlaybackUrl)}
+                    {@const activePlaybackInfo = parsePlaybackUrl(currentSong?.playbackUrl)}
                     {#if activePlaybackInfo && currentSong}
                         <md-icon-button aria-label={t("song_edit", "play")} title={t("song_edit", "play")} onclick={() => togglePlayback(currentSong.id)}>
                             {#if activePlaybackInfo.provider === "spotify"}

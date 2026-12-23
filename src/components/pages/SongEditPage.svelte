@@ -15,7 +15,7 @@
     import ProgressDialog from "../popups/ProgressDialog.svelte"
 
     let song = $derived(storage.getSongById(menuState.contentId, storage.songs))
-    let playbackUrlValue = $derived(song?.playbackUrl || song?.spotify || song?.getMetadata("playback") || song?.getMetadata("spotify") || "")
+    let playbackUrlValue = $derived(song?.playbackUrl || "")
     let playbackInfo = $derived(parsePlaybackUrl(playbackUrlValue))
     let hasMedia = $derived(Boolean(song?.images && song.images.length > 0))
     let hasContent = $derived(Boolean(song?.content && song.content.trim().length > 0))
@@ -31,6 +31,34 @@
     let urlInput = $state("")
     let isPulling = $state(false)
     let pullError = $state("")
+
+    async function handlePasteUrlClipboard() {
+        if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+            try {
+                const text = await navigator.clipboard.readText()
+                if (text && text.trim()) {
+                    urlInput = text.trim()
+                }
+            } catch {
+                // Ignore clipboard read error, user can paste manually
+            }
+        }
+    }
+
+    async function handlePastePlaybackClipboard() {
+        if (!song || typeof navigator === "undefined" || !navigator.clipboard?.readText) return
+        try {
+            const text = await navigator.clipboard.readText()
+            if (text && text.trim()) {
+                const cleaned = cleanPlaybackUrl(text.trim())
+                song.playbackUrl = cleaned
+                storage.updateSong(song)
+                storage.persist()
+            }
+        } catch {
+            // Ignore clipboard read error, user can paste manually
+        }
+    }
 
     // PDF Conversion Progress State
     let isConvertingPdf = $state(false)
@@ -136,8 +164,6 @@
             input.value = cleaned
         }
         song.playbackUrl = cleaned
-        song.spotify = cleaned
-        song.setMetadata("playback", cleaned)
         storage.updateSong(song)
         storage.persist()
     }
@@ -298,6 +324,11 @@
                                 <md-icon>play_circle</md-icon>
                             {/if}
                         </span>
+                        {#if !playbackUrlValue.trim()}
+                            <md-icon-button slot="trailing-icon" type="button" onclick={handlePastePlaybackClipboard} title="Paste" aria-label="Paste">
+                                <md-icon>content_paste</md-icon>
+                            </md-icon-button>
+                        {/if}
                     </md-outlined-text-field>
 
                     {#if playbackUrlValue.trim()}
@@ -334,6 +365,11 @@
                         style="flex: 1;"
                     >
                         <md-icon slot="leading-icon">link</md-icon>
+                        {#if !urlInput}
+                            <md-icon-button slot="trailing-icon" type="button" onclick={handlePasteUrlClipboard} title="Paste" aria-label="Paste">
+                                <md-icon>content_paste</md-icon>
+                            </md-icon-button>
+                        {/if}
                     </md-outlined-text-field>
 
                     <md-filled-button type="button" onclick={pullWebpageContent} disabled={isPulling || !urlInput.trim()}>
