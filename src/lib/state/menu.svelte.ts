@@ -111,7 +111,7 @@ export function setActivePage(menu: Pages, contentId?: string | null, customTitl
     }
 
     if (isBrowser && (document as any).startViewTransition && !isFullscreenPage(menu) && !isFullscreenPage(currentState.activePage)) {
-        document.documentElement.dataset.vtDirection = "forward"
+        document.documentElement.dataset.vtDirection = action === "replace" ? "enter_fullscreen" : "forward"
         ;(document as any).startViewTransition(doSet)
     } else {
         doSet()

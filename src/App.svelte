@@ -55,13 +55,13 @@
         }
     }
 
-    let hasInitializedLanding = false
+    let hasInitializedLanding = $state(false)
     $effect(() => {
         if (!hasInitializedLanding && storage.isLoaded()) {
-            hasInitializedLanding = true
             if (!storage.hasContent() && menuState.activePage === "home" && !extractSharePayloadFromUrl()) {
                 setActivePage("landing", null, null, "replace")
             }
+            setTimeout(() => (hasInitializedLanding = true), 10)
         }
     })
 
@@ -82,9 +82,11 @@
 
 <!-- Material 3 Style -->
 <div class="app-layout">
-    <Header />
+    {#if hasInitializedLanding || menuState.activePage !== "home"}
+        <Header />
 
-    <Page />
+        <Page />
+    {/if}
 
     <PlaybackBar />
 

@@ -27,8 +27,8 @@
     onMount(() => {
         if (listOpened) {
             resetSetlistAddSort()
+            if (!songs.length) setActivePopup("create_song")
         }
-        if (!songs.length) setActivePopup("create_song")
     })
 
     onDestroy(() => {
