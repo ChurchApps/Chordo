@@ -325,7 +325,7 @@ md-list-item [slot="supporting-text"] {
 .empty-state {
     display: flex;
     flex-direction: column;
-
+    align-items: center;
     text-align: center;
     color: var(--md-sys-color-on-primary-container);
     max-width: 360px;
