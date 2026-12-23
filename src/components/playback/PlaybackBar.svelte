@@ -6,7 +6,7 @@
     import { slide } from "svelte/transition"
 
     let currentSong = $derived(playbackState.songId ? storage.getSongById(playbackState.songId, storage.songs) : null)
-    let playbackUrl = $derived(playbackState.customPlaybackUrl || currentSong?.playbackUrl || currentSong?.spotify || currentSong?.getMetadata("playback") || currentSong?.getMetadata("spotify") || "")
+    let playbackUrl = $derived(playbackState.customPlaybackUrl || currentSong?.playbackUrl || "")
     let songDisplayName = $derived(playbackState.customSongName || currentSong?.name || "")
     let info = $derived(parsePlaybackUrl(playbackUrl))
 

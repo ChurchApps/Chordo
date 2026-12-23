@@ -62,12 +62,14 @@ function updateSingleDialog(dialogEl: HTMLElement, offset: number, maxHeight: st
 export function updateDialogPositions() {
     if (typeof window === "undefined") return
 
+    const dialogs = document.querySelectorAll<HTMLElement>("md-dialog")
+    if (dialogs.length === 0) return
+
     const vv = window.visualViewport
     // Calculate difference between visual viewport center and layout viewport center
     const offset = vv ? Math.round(vv.offsetTop + vv.height / 2 - window.innerHeight / 2) : 0
     const maxHeight = vv ? `${Math.max(140, Math.floor(vv.height - 32))}px` : ""
 
-    const dialogs = document.querySelectorAll<HTMLElement>("md-dialog")
     dialogs.forEach((dialogEl) => {
         updateSingleDialog(dialogEl, offset, maxHeight)
     })
@@ -77,19 +79,24 @@ export function initDialogKeyboardCentering(): () => void {
     if (typeof window === "undefined") return () => {}
 
     const vv = window.visualViewport
+    let rafId: number | null = null
 
-    const onViewportChange = () => {
-        updateDialogPositions()
+    const scheduleUpdate = () => {
+        if (rafId !== null) return
+        rafId = requestAnimationFrame(() => {
+            rafId = null
+            updateDialogPositions()
+        })
     }
 
     if (vv) {
-        vv.addEventListener("resize", onViewportChange)
-        vv.addEventListener("scroll", onViewportChange)
+        vv.addEventListener("resize", scheduleUpdate)
+        vv.addEventListener("scroll", scheduleUpdate)
     }
-    window.addEventListener("resize", onViewportChange)
+    window.addEventListener("resize", scheduleUpdate)
 
     const observer = new MutationObserver(() => {
-        updateDialogPositions()
+        scheduleUpdate()
     })
 
     observer.observe(document.body, {
@@ -100,14 +107,18 @@ export function initDialogKeyboardCentering(): () => void {
     })
 
     // Initial positioning check
-    updateDialogPositions()
+    scheduleUpdate()
 
     return () => {
-        if (vv) {
-            vv.removeEventListener("resize", onViewportChange)
-            vv.removeEventListener("scroll", onViewportChange)
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
         }
-        window.removeEventListener("resize", onViewportChange)
+        if (vv) {
+            vv.removeEventListener("resize", scheduleUpdate)
+            vv.removeEventListener("scroll", scheduleUpdate)
+        }
+        window.removeEventListener("resize", scheduleUpdate)
         observer.disconnect()
     }
 }

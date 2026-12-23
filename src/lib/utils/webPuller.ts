@@ -73,6 +73,24 @@ function getRawProxyUrls(targetUrl: string): string[] {
     ]
 }
 
+function isBlockedOrChallengePage(html: string): boolean {
+    if (!html || !html.trim()) return true
+    if (
+        html.includes("Server-side requests are not allowed") ||
+        html.includes("Oops... Request Timeout") ||
+        html.includes("403 Forbidden") ||
+        html.includes("Access Denied") ||
+        html.includes("Just a moment...") ||
+        html.includes("Attention Required! | Cloudflare") ||
+        html.includes("cf-browser-verification") ||
+        html.includes("challenge-platform") ||
+        html.includes("Checking your browser")
+    ) {
+        return true
+    }
+    return false
+}
+
 /**
  * Multi-layer HTTP client with CORS proxy fallback.
  */
@@ -86,6 +104,8 @@ async function fetchHtml(url: string): Promise<string> {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     }
+
+    let sawBlocked = false
 
     // 1. If target is a static text file or known open CDN, try direct fetch first
     const isDirectCdnOrFile = /\.(?:txt|chordpro|chpro)\b/i.test(targetUrl) || /cdn\.prod\.website-files\.com|raw\.githubusercontent\.com|gist\.githubusercontent\.com/i.test(targetUrl)
@@ -106,7 +126,12 @@ async function fetchHtml(url: string): Promise<string> {
             const res = await fetch(firstPartyProxyUrl, { signal: AbortSignal.timeout(8000) })
             if (res.ok) {
                 const html = await res.text()
-                if (html.trim() && !html.startsWith("Proxy error:")) return html
+                if (html.trim() && !html.startsWith("Proxy error:")) {
+                    if (!isBlockedOrChallengePage(html)) return html
+                    sawBlocked = true
+                }
+            } else if (res.status === 403 || res.status === 429 || res.status === 503) {
+                sawBlocked = true
             }
         } catch {}
     }
@@ -128,9 +153,12 @@ async function fetchHtml(url: string): Promise<string> {
             const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(6000) })
             if (res.ok) {
                 const html = await res.text()
-                if (html.trim() && html.length > 150 && !html.includes("Server-side requests are not allowed") && !html.includes("Oops... Request Timeout") && !html.includes("403 Forbidden") && !html.includes("Access Denied")) {
-                    return html
+                if (html.trim() && html.length > 150) {
+                    if (!isBlockedOrChallengePage(html)) return html
+                    sawBlocked = true
                 }
+            } else if (res.status === 403 || res.status === 429 || res.status === 503) {
+                sawBlocked = true
             }
         } catch {}
     }
@@ -142,7 +170,8 @@ async function fetchHtml(url: string): Promise<string> {
         if (res.ok) {
             const data = await res.json()
             if (data.contents && typeof data.contents === "string" && data.contents.trim().length > 150) {
-                return data.contents
+                if (!isBlockedOrChallengePage(data.contents)) return data.contents
+                sawBlocked = true
             }
         }
     } catch {}
@@ -152,9 +181,13 @@ async function fetchHtml(url: string): Promise<string> {
         const res = await fetch(targetUrl, { headers, signal: AbortSignal.timeout(6000) })
         if (res.ok) {
             const html = await res.text()
-            if (html.trim()) return html
+            if (html.trim() && !isBlockedOrChallengePage(html)) return html
         }
     } catch {}
+
+    if (sawBlocked) {
+        throw new Error("This website blocked automated fetching. Try copying and pasting the chords directly instead.")
+    }
 
     throw new Error("Could not fetch webpage. Check the URL or network connection.")
 }

@@ -51,9 +51,8 @@ export class Song {
         this.name = data.name ?? "Untitled"
         this.content = data.content ?? ""
         this.url = data.url ?? ""
-        const rawPlayback = data.playbackUrl ?? data.spotify ?? data.metadata?.playback ?? data.metadata?.spotify ?? ""
+        const rawPlayback = data.playbackUrl ?? ""
         this.playbackUrl = cleanPlaybackUrl(rawPlayback)
-        this.spotify = this.playbackUrl
         this.createdAt = data.createdAt ?? Date.now()
         this.lastTransposed = data.lastTransposed
         this.drawings = normalizeDrawings(data.drawings)
@@ -70,8 +69,6 @@ export class Song {
     getMetadata(): SongMetadata
     getMetadata(key: string): string
     getMetadata(key?: string): string | SongMetadata {
-        if (key === "playback" || key === "playbackUrl") return this.playbackUrl || this.metadata.playback || this.metadata.playbackUrl || this.spotify || ""
-        if (key === "spotify") return this.playbackUrl || this.spotify || this.metadata.spotify || ""
         if (key) return this.metadata[key] || ""
         return this.metadata
     }
@@ -80,9 +77,9 @@ export class Song {
         if (key === "playback" || key === "playbackUrl" || key === "spotify" || key === "youtube") {
             const cleaned = cleanPlaybackUrl(value)
             this.playbackUrl = cleaned
-            this.spotify = cleaned
-            this.metadata[key] = cleaned
-            this.metadata.playback = cleaned
+            if (this.spotify) delete this.spotify
+            if (this.metadata.playback !== undefined) delete this.metadata.playback
+            if (this.metadata.spotify !== undefined) delete this.metadata.spotify
             return
         }
         this.metadata[key] = value

@@ -7,7 +7,7 @@
     import { buildListSharePayload, buildSongSharePayload, isListContentEqual, isSongContentEqual } from "$lib/share/shareCodec"
     import { promptConfirm } from "$lib/state/confirm.svelte"
     import { t } from "$lib/state/i18n.svelte"
-    import { menuState, setActivePage } from "$lib/state/menu.svelte"
+    import { menuState, savedFullscreenPosition, setActivePage } from "$lib/state/menu.svelte"
     import { playbackState, togglePlayback } from "$lib/state/playback.svelte"
     import { showToast } from "$lib/state/toast.svelte"
     import storage from "$lib/storage/StorageManager.svelte"
@@ -77,7 +77,7 @@
     })
 
     function handleSongPlayback(song: Song) {
-        const url = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")
+        const url = song.playbackUrl
         if (!url) return
         togglePlayback(song.id || null, url, song.name)
     }
@@ -175,6 +175,17 @@
             const freshPayload = await buildSongSharePayload(songToOpen)
             await cacheSharePayload(freshPayload, rawShareId)
             if (payload) await cacheSharePayload(payload, rawShareId)
+        }
+
+        const prev = menuState.previousPages[menuState.previousPages.length - 1]
+        const targetListId = (prev?.activePage === "list" || prev?.activePage === "all_songs") && prev?.contentId ? prev.contentId : null
+        if (targetListId) {
+            const targetList = storage.getListById(targetListId)
+            targetList?.addSong(songToOpen)
+            if (targetList) {
+                savedFullscreenPosition.pageIndex = null
+                savedFullscreenPosition.index = targetList.songs.length - 1
+            }
         }
 
         storage.persist()
@@ -348,8 +359,7 @@
         </div>
     {:else if payload.type === "song" && previewSong}
         {@const song = previewSong}
-        {@const pbUrl = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")}
-        {@const pbInfo = parsePlaybackUrl(pbUrl)}
+        {@const pbInfo = parsePlaybackUrl(song.playbackUrl)}
 
         <div class="share-card">
             <div class="card-top">
@@ -458,7 +468,7 @@
                             </div>
                         {:else if item.type === "song"}
                             {@const song = item.song}
-                            {@const pbUrl = song.playbackUrl || song.spotify || song.getMetadata("playback") || song.getMetadata("spotify")}
+                            {@const pbUrl = song.playbackUrl}
                             {@const pbInfo = parsePlaybackUrl(pbUrl)}
                             {@const isPlaying = playbackState.isOpen && (playbackState.songId === song.id || (pbUrl && playbackState.customPlaybackUrl === pbUrl))}
                             {@const key = item.transposed || song.lastTransposed || song.getMetadata("key")}

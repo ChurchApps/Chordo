@@ -40,6 +40,19 @@
         if (color) meta.setAttribute("content", color)
     })
 
+    $effect(() => {
+        const viewport = document.querySelector('meta[name="viewport"]')
+        if (!viewport) return
+        const base = "width=device-width, initial-scale=1.0"
+        const suffix = "viewport-fit=cover, interactive-widget=resizes-content"
+        viewport.setAttribute(
+            "content",
+            menuState.activePage === "landing"
+                ? `${base}, ${suffix}`
+                : `${base}, maximum-scale=1.0, user-scalable=no, ${suffix}`
+        )
+    })
+
     async function handleIncomingShare() {
         if (typeof window === "undefined") return
         const rawPayload = extractSharePayloadFromUrl()
@@ -55,13 +68,13 @@
         }
     }
 
-    let hasInitializedLanding = false
+    let hasInitializedLanding = $state(false)
     $effect(() => {
         if (!hasInitializedLanding && storage.isLoaded()) {
-            hasInitializedLanding = true
             if (!storage.hasContent() && menuState.activePage === "home" && !extractSharePayloadFromUrl()) {
                 setActivePage("landing", null, null, "replace")
             }
+            setTimeout(() => (hasInitializedLanding = true), 10)
         }
     })
 
@@ -82,9 +95,11 @@
 
 <!-- Material 3 Style -->
 <div class="app-layout">
-    <Header />
+    {#if hasInitializedLanding || menuState.activePage !== "home"}
+        <Header />
 
-    <Page />
+        <Page />
+    {/if}
 
     <PlaybackBar />
 

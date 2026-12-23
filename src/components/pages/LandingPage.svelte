@@ -63,17 +63,13 @@
 <main class="landing-main" onscroll={handleScroll} style="--scroll-y: {scrollY}px;">
     <!-- Hero Section with subtle parallax background -->
     <section class="hero-band">
-        <div
-            class="hero-bg"
-            style="transform: translate3d(0, {Math.min(scrollY, 900) * 0.45}px, 0);"
-            aria-hidden="true"
-        ></div>
+        <div class="hero-bg" style="transform: translate3d(0, {Math.min(scrollY, 900) * 0.45}px, 0);" aria-hidden="true"></div>
         <div class="hero-scrim" aria-hidden="true"></div>
         <div class="hero-inner">
             <header class="hero-section">
                 <div class="hero-brand">
-                    <img src="/icons/logo.png" alt="Chordo logo" class="hero-logo-img" />
-                    <h1 class="hero-title">Chordo</h1>
+                    <img src="/icons/logo.webp" alt="Chordo logo" width="50" height="50" class="hero-logo-img" />
+                    <h1 class="hero-title">Chordo<span style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"> — Free Chord Sheet Manager</span></h1>
                 </div>
 
                 <p class="hero-tagline">{t("landing", "tagline")}</p>
@@ -113,6 +109,7 @@
                     onload={() => (darkLoaded = true)}
                     src="/images/chord_sheet_black.webp"
                     alt=""
+                    fetchpriority="high"
                     class="sheet-card sheet-dark"
                     class:loaded={darkLoaded}
                     style="transform: translate3d(0, {Math.min(scrollY, 800) * 0.04}px, 0) rotate({6 - Math.min(scrollY, 800) * 0.01}deg);"
@@ -122,6 +119,7 @@
                     onload={() => (lightLoaded = true)}
                     src="/images/chord_sheet_white.webp"
                     alt=""
+                    fetchpriority="high"
                     class="sheet-card sheet-light"
                     class:loaded={lightLoaded}
                     style="transform: translate3d(0, {Math.min(scrollY, 800) * -0.04}px, 0) rotate({-4 + Math.min(scrollY, 800) * 0.01}deg);"
@@ -186,7 +184,7 @@
         <div class="footer-inner">
             <div class="banner-card footer-cta">
                 <div class="banner-left">
-                    <img src="/icons/logo.png" alt="Chordo logo" class="footer-logo-img" />
+                    <img src="/icons/logo.webp" alt="Chordo logo" class="footer-logo-img" />
                     <div class="banner-content">
                         <h3>Chordo</h3>
                         <p>{t("landing", "tagline")}</p>
@@ -270,12 +268,7 @@
     .hero-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(
-            180deg,
-            rgba(16, 10, 6, 0.56) 0%,
-            rgba(16, 10, 6, 0.45) 50%,
-            #140d09 100%
-        );
+        background: linear-gradient(180deg, rgba(16, 10, 6, 0.56) 0%, rgba(16, 10, 6, 0.45) 50%, #140d09 100%);
         pointer-events: none;
         z-index: 0;
     }
@@ -492,7 +485,8 @@
     }
 
     @keyframes float-glow-a {
-        0%, 100% {
+        0%,
+        100% {
             transform: translate3d(0, 0, 0);
         }
         50% {
@@ -501,7 +495,8 @@
     }
 
     @keyframes float-glow-b {
-        0%, 100% {
+        0%,
+        100% {
             transform: translate3d(0, 0, 0);
         }
         50% {
@@ -873,6 +868,22 @@
 
         .features-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .features-section::before {
+            width: 460px;
+            height: 460px;
+            left: -20%;
+            top: 4%;
+            background: radial-gradient(circle, rgba(240, 179, 106, 0.32) 0%, transparent 70%);
+        }
+
+        .features-section::after {
+            width: 460px;
+            height: 460px;
+            right: -20%;
+            bottom: 4%;
+            background: radial-gradient(circle, rgba(217, 104, 40, 0.3) 0%, transparent 70%);
         }
     }
 

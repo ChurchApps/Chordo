@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getPlanAsList, integrationState } from "$lib/integrations/integrationState.svelte"
+    import { Lists } from "$lib/models/List"
     import { clearSharePayload } from "$lib/share/share.svelte"
     import { autoScrollState, startAutoScroll } from "$lib/state/autoScroll.svelte"
     import { t } from "$lib/state/i18n.svelte"
@@ -77,6 +78,25 @@
     let isExternalFolder = $derived(menuState.activePage === "folder" && !!activeProvider && menuState.contentId === activeProvider.id)
     let isExternalList = $derived(menuState.activePage === "list" && !storage.getListById(menuState.contentId, storage.lists) && !!getPlanAsList(menuState.contentId))
     let isExternalSong = $derived(!storage.getSongById(currentSong?.id ?? null, storage.songs) && !!currentSong)
+
+    let hasContent = $derived.by(() => {
+        switch (menuState.activePage) {
+            case "all_songs":
+                return storage.songs.length > 0
+            case "folder": {
+                if (isExternalFolder) return true
+                return Lists.get(storage.lists, menuState.contentId).length > 0
+            }
+            case "list": {
+                const list = storage.getListById(menuState.contentId, storage.lists) || getPlanAsList(menuState.contentId)
+                return (list?.songs?.length ?? 0) > 0
+            }
+            case "home":
+                return storage.songs.length > 0 || storage.lists.length > 0 || storage.folders.length > 0 || !!activeProvider
+            default:
+                return true
+        }
+    })
 </script>
 
 {#if isFullscreenPage(menuState.activePage) || menuState.activePage === "landing" || autoScrollState.isActive}
@@ -167,8 +187,7 @@
                 {/if}
             {:else}
                 {#if menuState.activePage === "song"}
-                    {@const activePlaybackUrl = currentSong?.playbackUrl || currentSong?.spotify || currentSong?.getMetadata("playback") || currentSong?.getMetadata("spotify")}
-                    {@const activePlaybackInfo = parsePlaybackUrl(activePlaybackUrl)}
+                    {@const activePlaybackInfo = parsePlaybackUrl(currentSong?.playbackUrl)}
                     {#if activePlaybackInfo && currentSong}
                         <md-icon-button aria-label={t("song_edit", "play")} title={t("song_edit", "play")} onclick={() => togglePlayback(currentSong.id)}>
                             {#if activePlaybackInfo.provider === "spotify"}
@@ -204,7 +223,7 @@
                             <span class="material-symbols-outlined">edit</span>
                         </md-icon-button>
                     {/if}
-                {:else if menuState.activePage === "home" || menuState.activePage === "all_songs" || menuState.activePage === "folder" || menuState.activePage === "list"}
+                {:else if (menuState.activePage === "home" || menuState.activePage === "all_songs" || menuState.activePage === "folder" || menuState.activePage === "list") && hasContent}
                     <md-icon-button aria-label="Search" onclick={openSearch}>
                         <span class="material-symbols-outlined">search</span>
                     </md-icon-button>

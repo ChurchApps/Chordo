@@ -4,7 +4,8 @@ User-agent: *
 # Allow all regular content
 Allow: /
 
-# Disallow API and OAuth callback endpoints
+# Disallow API, OAuth callback, and shared link endpoints
 Disallow: /api/
 Disallow: /oauth/
 Disallow: /oauth/callback
+Disallow: /s/

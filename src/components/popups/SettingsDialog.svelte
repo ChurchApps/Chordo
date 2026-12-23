@@ -5,6 +5,7 @@
     import { getLocale, SUPPORTED_LANGUAGES, t, type SupportedLocale } from "$lib/state/i18n.svelte"
     import { fullscreenState, menuState, popupState, setActivePopup, setFullscreenLyricsOnly } from "$lib/state/menu.svelte"
     import { getTheme, SUPPORTED_THEMES, type SupportedTheme } from "$lib/state/theme.svelte"
+    import { showToast } from "$lib/state/toast.svelte"
     import storage from "$lib/storage/StorageManager.svelte"
     import { integrationState } from "$lib/integrations/integrationState.svelte"
     import "@material/web/iconbutton/filled-tonal-icon-button.js"
@@ -214,13 +215,14 @@
                 return
             }
 
+            closeDialog()
             openConfirm({
                 title: t("settings", "import_confirm_title"),
                 message: `This will import ${parsed.songs?.length || 0} songs, ${parsed.lists?.length || 0} lists, and ${parsed.folders?.length || 0} folders.`,
                 confirmLabel: t("settings", "import_confirm_btn"),
                 onConfirm: () => {
                     storage.importData(parsed)
-                    importStatus = t("settings", "import_success")
+                    showToast(t("settings", "import_success"), "success")
                     if (target) target.value = ""
                 }
             })
