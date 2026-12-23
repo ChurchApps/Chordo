@@ -37,7 +37,7 @@
         <div class="ios-prompt-card">
             <div class="header">
                 <div class="app-icon-wrap">
-                    <img src="/icons/logo.png" alt="App icon" class="app-icon" />
+                    <img src="/icons/icon.png" alt="App icon" class="app-icon" />
                 </div>
                 <div class="title-wrap">
                     <span class="title">{t("pwa", "install_ios_title")}</span>
